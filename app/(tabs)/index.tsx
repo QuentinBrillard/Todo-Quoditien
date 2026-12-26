@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
 import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,10 +6,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getTaskReminders, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
 import { useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
-import { cancelTaskNotifications } from '../../src/notifications';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
-import { getTaskReminders } from '../../src/database';
 
 const dateKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -21,7 +18,6 @@ const dateKey = (date = new Date()) => {
 
 export default function HomeScreen() {
   const db = useSQLiteContext();
-  const router = useRouter();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState('');
@@ -72,8 +68,6 @@ export default function HomeScreen() {
     Alert.alert('Supprimer cette tâche ?', task.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const reminders = await getTaskReminders(db, task.id);
-        await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
         const reminders = await getTaskReminders(db, task.id);
         await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
         await deleteTask(db, task.id);
