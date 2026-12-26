@@ -118,7 +118,6 @@ export default function TaskDetailScreen() {
               <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>Aucune liste associée pour le moment</Text></View>
               <Text style={styles.comingSoon}>À venir</Text>
             </View>
-            {savedReminders.length >= 0 ? null : null}
           </View>
           <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
         </ScrollView>
