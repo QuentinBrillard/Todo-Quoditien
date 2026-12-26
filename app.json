@@ -7,6 +7,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
       "expo-sqlite"
@@ -15,7 +16,11 @@
       "typedRoutes": true
     },
     "android": {
-      "package": "fr.monquotidien.app"
+      "package": "fr.monquotidien.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#F7F8FD"
+      }
     },
     "ios": {
       "bundleIdentifier": "fr.monquotidien.app"
