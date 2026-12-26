@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addTaskReminder, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
+import { addTaskReminder, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 
 type DraftReminder = { key: string; date: string; time: string };
@@ -31,7 +31,7 @@ export default function TaskDetailScreen() {
       if (!active) return;
       setTitle(task.title);
       setSavedReminders(rows);
-      setReminders(rows.map(row => ({ key: String(row.id), date: row.datetime.slice(0,10), time: row.datetime.slice(11,16) })));
+      setReminders(rows.map(row => ({ key: String(row.id), date: row.trigger_at.slice(0,10), time: row.trigger_at.slice(11,16) })));
       setLoading(false);
     })().catch(error => { console.error(error); Alert.alert('Erreur', 'Impossible de charger cette tâche.'); router.back(); });
     return () => { active = false; };
@@ -56,14 +56,14 @@ export default function TaskDetailScreen() {
     setSaving(true);
     try {
       await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
-      await clearTaskReminders(db, taskId);
+      for (const row of savedReminders) await db.runAsync('DELETE FROM task_reminders WHERE id = ?', row.id);
       await updateTaskTitle(db, taskId, cleanTitle);
       let permissionMissing = false;
       for (const item of parsed) {
         const date = new Date(`${item.date}T${item.time}:00`);
         const notificationId = await scheduleTaskNotification(cleanTitle, date);
         if (!notificationId) permissionMissing = true;
-        await addTaskReminder(db, taskId, `${item.date}T${item.time}:00`, notificationId);
+        await addTaskReminder(db, taskId, new Date(`${item.date}T${item.time}:00`).toISOString(), notificationId);
       }
       if (permissionMissing && parsed.length) Alert.alert('Rappels enregistrés', 'Autorise les notifications dans les réglages du téléphone pour recevoir les alertes.');
       router.back();
