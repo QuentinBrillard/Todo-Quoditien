@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
+import { TimeWheelPicker } from '../../src/components/TimeWheelPicker';
 
 type DraftReminder = { key: string; date: string; time: string };
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate()+1); return dateKey(d); };
@@ -109,7 +110,7 @@ export default function TaskDetailScreen() {
               <View style={styles.reminderTop}><Text style={styles.reminderTitle}>Rappel {index+1}</Text><Pressable onPress={() => setReminders(rows => rows.filter(row => row.key !== reminder.key))}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable></View>
               <View style={styles.fields}>
                 <View style={styles.field}><Text style={styles.labelSmall}>Date (AAAA-MM-JJ)</Text><TextInput value={reminder.date} onChangeText={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, date: value } : row))} style={styles.inputSmall} placeholder="2026-12-27" /></View>
-                <View style={styles.field}><Text style={styles.labelSmall}>Heure (HH:MM)</Text><TextInput value={reminder.time} onChangeText={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, time: value } : row))} style={styles.inputSmall} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} /></View>
+                <View style={styles.field}><Text style={styles.labelSmall}>Heure (HH:MM)</Text><TimeWheelPicker value={reminder.time} onChange={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, time: value } : row))} label={`Heure du rappel ${index + 1}`} /></View>
               </View>
             </View>
           ))}
