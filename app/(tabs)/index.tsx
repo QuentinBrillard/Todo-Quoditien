@@ -110,7 +110,7 @@ export default function HomeScreen() {
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
                 {item.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
               </Pressable>
-              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}><Pressable style={styles.taskTitlePressable} onPress={() => router.push(`/task/${item.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable></Pressable>
+              <Pressable style={styles.taskTitlePressable} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
                 <Ionicons name="close" size={21} color="#A1A9B8" />
               </Pressable>
