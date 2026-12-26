@@ -22,6 +22,8 @@ export default function AgendaScreen() {
   const [newEventTime, setNewEventTime] = useState('');
   const [newTaskTitles, setNewTaskTitles] = useState<Record<number, string>>({});
   const [eventModal, setEventModal] = useState(false);
+  const [savingEvent, setSavingEvent] = useState(false);
+  const [savingTasks, setSavingTasks] = useState<Record<number, boolean>>({});
   const [schoolZone, setSchoolZone] = useState<'A' | 'B' | 'C'>('C');
 
   const refresh = useCallback(async () => {
@@ -51,26 +53,44 @@ export default function AgendaScreen() {
 
   async function createEvent() {
     const title = newEventTitle.trim();
-    if (!title) return;
+    if (!title || savingEvent) return;
     const time = newEventTime.trim();
     if (time && !/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
       Alert.alert('Heure invalide', 'Saisis une heure au format 9:30 ou 14:00.');
       return;
     }
-    await addEvent(db, title, selectedDate, time || null);
-    setNewEventTitle('');
-    setNewEventTime('');
-    setEventModal(false);
-    Keyboard.dismiss();
-    await refresh();
+
+    setSavingEvent(true);
+    try {
+      await addEvent(db, title, selectedDate, time || null);
+      setNewEventTitle('');
+      setNewEventTime('');
+      setEventModal(false);
+      Keyboard.dismiss();
+      await refresh();
+    } catch (error) {
+      console.error('Erreur lors de la création de l’événement', error);
+      Alert.alert('Création impossible', 'L’événement n’a pas pu être enregistré. Réessaie.');
+    } finally {
+      setSavingEvent(false);
+    }
   }
 
   async function createTask(event: CalendarEvent) {
     const title = (newTaskTitles[event.id] || '').trim();
-    if (!title) return;
-    await addTaskToEvent(db, title, event.id, event.date);
-    setNewTaskTitles(current => ({ ...current, [event.id]: '' }));
-    await refresh();
+    if (!title || savingTasks[event.id]) return;
+
+    setSavingTasks(current => ({ ...current, [event.id]: true }));
+    try {
+      await addTaskToEvent(db, title, event.id, event.date);
+      setNewTaskTitles(current => ({ ...current, [event.id]: '' }));
+      await refresh();
+    } catch (error) {
+      console.error('Erreur lors de l’ajout de la tâche à l’événement', error);
+      Alert.alert('Ajout impossible', 'La tâche n’a pas pu être enregistrée. Réessaie.');
+    } finally {
+      setSavingTasks(current => ({ ...current, [event.id]: false }));
+    }
   }
 
   async function toggleTask(task: Task) {
@@ -137,7 +157,7 @@ export default function AgendaScreen() {
             <Text style={styles.sectionTitle}>{dayTitle(selectedDate)}</Text>
             <Text style={styles.sectionSubtitle}>{selectedEvents.length} événement{selectedEvents.length > 1 ? 's' : ''}</Text>
           </View>
-          <Pressable onPress={() => setEventModal(true)} style={styles.addEventButton}>
+          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEventModal(true); }} style={styles.addEventButton}>
             <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addEventText}>Événement</Text>
           </Pressable>
         </View>
@@ -183,7 +203,7 @@ export default function AgendaScreen() {
                 <TextInput value={newTaskTitles[event.id] || ''} onChangeText={value => setNewTaskTitles(current => ({ ...current, [event.id]: value }))}
                   placeholder="Ajouter une tâche à cet événement…" placeholderTextColor="#A0A8B7"
                   onSubmitEditing={() => createTask(event)} returnKeyType="done" style={styles.taskInput} maxLength={180} />
-                <Pressable onPress={() => createTask(event)} style={styles.taskAddButton}>
+                <Pressable accessibilityRole="button" disabled={!!savingTasks[event.id]} onPress={() => createTask(event)} style={[styles.taskAddButton, !!savingTasks[event.id] && { opacity: 0.45 }]}>
                   <Ionicons name="add" size={19} color="#596EE8" />
                 </Pressable>
               </View>
@@ -203,7 +223,7 @@ export default function AgendaScreen() {
               placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType="done" onSubmitEditing={createEvent} style={[styles.modalInput, { marginTop: 9 }]} />
             <View style={styles.modalActions}>
               <Pressable onPress={() => { setEventModal(false); setNewEventTitle(''); setNewEventTime(''); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
-              <Pressable onPress={createEvent} style={styles.saveButton}><Text style={styles.saveText}>Créer</Text></Pressable>
+              <Pressable accessibilityRole="button" disabled={savingEvent || !newEventTitle.trim()} onPress={createEvent} style={[styles.saveButton, (savingEvent || !newEventTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.saveText}>{savingEvent ? 'Création…' : 'Créer'}</Text></Pressable>
             </View>
           </View>
         </View>
