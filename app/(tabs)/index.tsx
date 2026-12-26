@@ -91,14 +91,14 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        <FlatList/
+        <FlatList
           data={tasks}
           keyExtractor={item => String(item.id)}
           contentContainerStyle={tasks.length ? styles.list : styles.emptyList}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={!loading ? (
             <View style={styles.empty}>
-              <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#6878E8" /></View>
+              <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#6559E8" /></View>
               <Text style={styles.emptyTitle}>Journée légère !</Text>
               <Text style={styles.emptyText}>Ajoute ta première tâche juste en dessous.</Text>
             </View>
@@ -118,7 +118,7 @@ export default function HomeScreen() {
           )}
         />
 
-        {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#18865D"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
+        {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#27A66F"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
         <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
           <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
             placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={onAdd}
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
   header: { paddingTop: 12, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  date: { flex: 1, color: '#1D2940', fontSize: 31, lineHeight: 38, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
+  date: { flex: 1, color: '#202B45', fontSize: 31, lineHeight: 38, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
   mantra: { backgroundColor: '#F0EEFF', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 18, marginTop: 22, marginBottom: 2, borderWidth: 1, borderColor: '#E8E3FF' },
   mantraLabel: { color: '#6559D9', fontSize: 13, letterSpacing: 0.1, fontWeight: '800', marginBottom: 8 },
   mantraText: { color: '#202B45', fontSize: 16, lineHeight: 24, fontWeight: '600' },
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   emptyList: { flexGrow: 1, justifyContent: 'center', paddingBottom: 20 },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 28 },
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyTitle: { color: '#1D2940', fontSize: 17, fontWeight: '700' },
+  emptyTitle: { color: '#202B45', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
   task: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, paddingVertical: 15, paddingHorizontal: 16, shadowColor: '#29314B', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#6559E8', borderRadius: 16, paddingVertical: 13, marginTop: 10, marginBottom: 2 },
   nightText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 8, marginTop: 10, shadowColor: '#29314B', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
-  input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
+  input: { flex: 1, minWidth: 0, color: '#202B45', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
   addButton: { backgroundColor: '#6559E8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
   addText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
