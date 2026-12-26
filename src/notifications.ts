@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
 export async function scheduleTaskNotification(title: string, date: Date): Promise<string | null> {
@@ -5,7 +6,7 @@ export async function scheduleTaskNotification(title: string, date: Date): Promi
   const current = await Notifications.getPermissionsAsync();
   const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
   if (!permission.granted) return null;
-  if (process.env.EXPO_OS === 'android') {
+  if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('task-reminders', {
       name: 'Rappels de tâches', importance: Notifications.AndroidImportance.HIGH,
     });
