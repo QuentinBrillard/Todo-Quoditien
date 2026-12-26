@@ -124,6 +124,11 @@ export default function TaskDetailScreen() {
           <Text style={styles.note}>Les rappels sont indépendants de l’échéance d’un événement. Une tâche peut aussi exister sans liste ni événement.</Text>
           <View style={styles.associations}>
             <Text style={styles.sectionTitle}>Associations</Text>
+            {hasEvent ? <View style={styles.eventTiming}>
+              <View style={styles.eventTimingHeader}><Ionicons name="calendar-outline" size={19} color="#596EE8"/><View style={{flex:1}}><Text style={styles.associationTitle}>Préparation de l’événement</Text><Text style={styles.hint}>{eventTitle || 'Événement associé'}{eventDate ? ' · ' + new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(eventDate+'T12:00:00')) : ''}</Text></View></View>
+              <Text style={styles.eventDescription}>Afficher cette tâche avant l’événement, puis la reporter chaque jour tant qu’elle n’est pas terminée.</Text>
+              <View style={styles.leadDaysRow}><Text style={styles.leadDaysLabel}>Afficher</Text><View style={styles.stepper}><Pressable onPress={()=>setEventLeadDays(value=>Math.max(0,value-1))} style={styles.stepButton}><Ionicons name="remove" size={18} color="#596EE8"/></Pressable><Text style={styles.stepValue}>{eventLeadDays} j</Text><Pressable onPress={()=>setEventLeadDays(value=>Math.min(365,value+1))} style={styles.stepButton}><Ionicons name="add" size={18} color="#596EE8"/></Pressable></View><Text style={styles.leadDaysAfter}>avant l’événement</Text></View>
+            </View> : null}
             <View style={styles.associationRow}>
               <Ionicons name="list-outline" size={19} color="#758096" />
               <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || 'Aucune liste associée'}</Text></View>
