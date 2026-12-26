@@ -12,6 +12,7 @@
       "expo-router",
       "expo-sqlite",
       "expo-font",
+      "expo-notifications",
       "expo-notifications"
     ],
     "experiments": {
