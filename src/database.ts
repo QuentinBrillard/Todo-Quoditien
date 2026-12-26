@@ -282,6 +282,14 @@ export async function deleteTaskList(db: SQLiteDatabase, id: number) {
   await db.runAsync('DELETE FROM task_lists WHERE id = ?', id);
 }
 
+export async function getTasksForList(db: SQLiteDatabase, listId: number): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>(
+    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE list_id = ? ORDER BY done ASC, day ASC, id ASC',
+    listId
+  );
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
 export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
   const task = await getTaskById(db, taskId);
   if (task) await assertDayEditable(db, task.day);
