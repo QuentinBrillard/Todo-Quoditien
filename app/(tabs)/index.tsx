@@ -126,7 +126,7 @@ export default function HomeScreen() {
           )}
         />
 
-        <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#596EE8"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
+        <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#FFFFFF"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
         {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#18865D"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
         <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
           <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
   lockNoticeText: { color: '#246B4C', fontSize: 11, fontWeight: '700' },
-  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 9, marginTop: 5 },
-  nightText: { color: '#596EE8', fontSize: 12, fontWeight: '800' },
+  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#C94B59', borderRadius: 12, paddingVertical: 10, marginTop: 5 },
+  nightText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
   addButton: { backgroundColor: '#596EE8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11 },
