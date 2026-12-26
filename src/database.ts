@@ -324,6 +324,10 @@ export async function lockDailyCycle(db: SQLiteDatabase, day: string) {
   await db.runAsync('UPDATE daily_cycles SET locked = 1, locked_at = ? WHERE day = ?', new Date().toISOString(), day);
 }
 
+export async function unlockDailyCycle(db: SQLiteDatabase, day: string) {
+  await db.runAsync('UPDATE daily_cycles SET locked = 0, locked_at = NULL WHERE day = ?', day);
+}
+
 export async function getTasksForDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? ORDER BY done ASC, id ASC', day);
   return rows.map(row => ({ ...row, done: row.done === 1 }));
