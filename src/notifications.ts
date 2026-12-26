@@ -53,3 +53,27 @@ export async function scheduleDailyRoutineNotification(kind: 'bonjour' | 'bonnen
 export async function cancelNotification(id: string | null) {
   if (id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
 }
+
+
+export async function sendTestNotification(): Promise<void> {
+  const current = await Notifications.getPermissionsAsync();
+  const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
+  if (!permission.granted) {
+    throw new Error('Les notifications ne sont pas autorisées sur cet appareil.');
+  }
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('test-notifications', {
+      name: 'Notifications de test',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Test de notification 🔔',
+      body: 'Tout fonctionne ! Les notifications de Todo Quotidien sont bien activées.',
+      sound: true,
+      data: { type: 'test' },
+    },
+    trigger: null,
+  });
+}
