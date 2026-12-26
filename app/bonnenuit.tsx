@@ -1,0 +1,21 @@
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { getEventsForDay, getTasksForDay, lockDailyCycle, Task, CalendarEvent } from '../src/database';
+const key=(d:Date)=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+export default function BonneNuitScreen(){
+ const db=useSQLiteContext();const router=useRouter();const today=key(new Date());const tomorrow=new Date();tomorrow.setDate(tomorrow.getDate()+1);const next=key(tomorrow);
+ const [tasks,setTasks]=useState<Task[]>([]);const [events,setEvents]=useState<CalendarEvent[]>([]);const [tomorrowTasks,setTomorrowTasks]=useState<Task[]>([]);const [tomorrowEvents,setTomorrowEvents]=useState<CalendarEvent[]>([]);const [locked,setLocked]=useState(false);
+ useEffect(()=>{(async()=>{await lockDailyCycle(db,today);setLocked(true);setTasks(await getTasksForDay(db,today));setEvents(await getEventsForDay(db,today));setTomorrowTasks(await getTasksForDay(db,next));setTomorrowEvents(await getEventsForDay(db,next));})().catch(console.error);},[db,today,next]);
+ const completed=tasks.filter(t=>t.done).length;
+ return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}><View style={s.moon}><Ionicons name="moon" size={32} color="#596EE8"/></View><Text style={s.eyebrow}>LA JOURNÉE SE TERMINE</Text><Text style={s.title}>Bonne nuit 🌙</Text><Text style={s.subtitle}>Prends un instant pour regarder ce que tu as accompli.</Text>
+ <View style={s.card}><Text style={s.cardTitle}>Ton bilan</Text><Text style={s.score}>{completed} / {tasks.length}</Text><Text style={s.muted}>tâches terminées aujourd’hui</Text>{tasks.map(t=><View key={t.id} style={s.line}><Ionicons name={t.done?'checkmark-circle':'ellipse-outline'} size={17} color={t.done?'#18865D':'#929BAD'}/><Text style={s.lineText}>{t.title}</Text></View>)}<Text style={s.eventTitle}>{events.length} événement{events.length>1?'s':''} aujourd’hui</Text>{events.map(e=><Text key={e.id} style={s.muted}>• {e.title}</Text>)}</View>
+ <View style={s.card}><Text style={s.cardTitle}>Demain, en aperçu</Text>{tomorrowTasks.length===0&&tomorrowEvents.length===0?<Text style={s.muted}>Rien de planifié pour le moment.</Text>:null}{tomorrowTasks.map(t=><Text key={t.id} style={s.lineText}>• {t.title}</Text>)}{tomorrowEvents.map(e=><Text key={e.id} style={s.lineText}>• {e.title}</Text>)}</View>
+ <View style={s.lock}><Ionicons name="lock-closed" size={19} color="#18865D"/><Text style={s.lockText}>{locked?'Journée verrouillée. Tes tâches ne peuvent plus être modifiées jusqu’au prochain Bonjour.':'Verrouillage…'}</Text></View>
+ <Pressable style={s.button} onPress={()=>router.replace('/(tabs)')}><Text style={s.buttonText}>Fermer</Text></Pressable>
+ </ScrollView></SafeAreaView>;
+}
+const s=StyleSheet.create({safe:{flex:1,backgroundColor:'#F4F6FA'},container:{padding:22,paddingBottom:40,maxWidth:650,width:'100%',alignSelf:'center'},moon:{width:68,height:68,borderRadius:24,backgroundColor:'#EDEEFF',alignItems:'center',justifyContent:'center',marginTop:20},eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:1.5,color:'#596EE8',marginTop:24},title:{fontSize:36,fontWeight:'900',color:'#1D2940',marginTop:5},subtitle:{fontSize:13,color:'#758096',marginTop:5,marginBottom:20},card:{backgroundColor:'#fff',borderRadius:17,padding:16,marginBottom:12,borderWidth:1,borderColor:'#E8EBF1'},cardTitle:{fontSize:16,fontWeight:'900',color:'#1D2940'},score:{fontSize:30,fontWeight:'900',color:'#18865D',marginTop:9},muted:{fontSize:12,color:'#8792A8',marginTop:4},line:{flexDirection:'row',alignItems:'center',gap:8,marginTop:10},lineText:{fontSize:13,color:'#26334B',marginTop:8},eventTitle:{fontSize:12,fontWeight:'800',color:'#596EE8',marginTop:15},lock:{flexDirection:'row',alignItems:'center',gap:9,backgroundColor:'#E9F6EF',padding:13,borderRadius:13,marginTop:5},lockText:{flex:1,fontSize:12,fontWeight:'700',color:'#246B4C'},button:{backgroundColor:'#596EE8',borderRadius:15,padding:16,alignItems:'center',marginTop:17},buttonText:{color:'#fff',fontSize:14,fontWeight:'800'}});
