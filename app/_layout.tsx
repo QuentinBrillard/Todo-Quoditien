@@ -14,11 +14,12 @@ function NotificationNavigation() {
       if (type === 'bonjour') router.push('/bonjour');
       if (type === 'bonnenuit') router.push('/bonnenuit');
     };
-    Notifications.getLastNotificationResponseAsync().then(openResponse).catch(() => undefined);
+    Notifications.getLastNotificationResponseAsync().then(response => { openResponse(response); if (response) Notifications.clearLastNotificationResponseAsync().catch(() => undefined); }).catch(() => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
       const type = response.notification.request.content.data?.type;
       if (type === 'bonjour') router.push('/bonjour');
       if (type === 'bonnenuit') router.push('/bonnenuit');
+      Notifications.clearLastNotificationResponseAsync().catch(() => undefined);
     });
     return () => subscription.remove();
   }, [router]);
