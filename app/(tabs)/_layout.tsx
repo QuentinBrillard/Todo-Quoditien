@@ -35,8 +35,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="lists"
         options={{
-          title: 'Listes',
-          tabBarIcon: ({ color, size }) => <Ionicons name="list-outline" color={color} size={size} />,
+          title: 'Espaces',
+          tabBarIcon: ({ color, size }) => <Ionicons name="layers-outline" color={color} size={size} />,
         }}
       />
     </Tabs>
