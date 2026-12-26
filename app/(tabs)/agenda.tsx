@@ -124,6 +124,15 @@ export default function AgendaScreen() {
     ]);
   }
 
+  function changeMonth(offset: number) {
+    const nextMonth = new Date(month.getFullYear(), month.getMonth() + offset, 1);
+    const currentDay = Number(selectedDate.slice(8, 10));
+    const lastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate();
+    const nextDay = Math.min(currentDay, lastDay);
+    setMonth(nextMonth);
+    setSelectedDate(keyFor(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), nextDay)));
+  }
+
   const weekDays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
   return (
@@ -132,11 +141,11 @@ export default function AgendaScreen() {
         <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><ProfileButton /></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
-            <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} style={styles.monthButton}>
+            <Pressable onPress={() => changeMonth(-1)} style={styles.monthButton}>
               <Ionicons name="chevron-back" size={20} color="#202B45" />
             </Pressable>
             <Text style={styles.monthTitle}>{monthTitle(month)}</Text>
-            <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} style={styles.monthButton}>
+            <Pressable onPress={() => changeMonth(1)} style={styles.monthButton}>
               <Ionicons name="chevron-forward" size={20} color="#202B45" />
             </Pressable>
           </View>
