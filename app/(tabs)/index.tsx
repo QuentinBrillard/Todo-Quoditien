@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
 import { getDailyMantra } from '../../src/mantras';
+import { ProfileButton } from '../../src/components/ProfileMenu';
 
 const dateKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -74,7 +75,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.date}>{headingDate}</Text>
+          <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><ProfileButton /></View>
           <View style={styles.mantra}>
             <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
             <Text style={styles.mantraText}>{dailyMantra}</Text>
@@ -131,7 +132,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F4F6FA' },
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
   header: { paddingTop: 16, paddingBottom: 22 },
-  date: { color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, textTransform: 'capitalize' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  date: { flex: 1, color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, textTransform: 'capitalize' },
   mantra: { borderLeftWidth: 3, borderLeftColor: '#596EE8', paddingLeft: 13, marginTop: 14, marginBottom: 2 },
   mantraLabel: { color: '#596EE8', fontSize: 11, letterSpacing: 1.1, fontWeight: '800', marginBottom: 5 },
   mantraText: { color: '#1D2940', fontSize: 15, lineHeight: 22, fontWeight: '500' },
@@ -144,7 +146,7 @@ const styles = StyleSheet.create({
   emptyList: { flexGrow: 1, justifyContent: 'center', paddingBottom: 20 },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 28 },
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyTitle: { color: '#1D2940', fontSize: 17, fontWeight: '750' },
+  emptyTitle: { color: '#1D2940', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
   task: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, paddingVertical: 13, paddingHorizontal: 14, shadowColor: '#1D2940', shadowOpacity: 0.025, shadowRadius: 8, elevation: 1 },
   taskDone: { backgroundColor: '#FCFDFC' },
@@ -156,7 +158,7 @@ const styles = StyleSheet.create({
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
   addButton: { backgroundColor: '#596EE8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11 },
-  addText: { color: '#fff', fontSize: 13, fontWeight: '750' },
+  addText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   footer: { color: '#929BAD', textAlign: 'center', fontSize: 11, marginTop: 11, marginBottom: 4 }
 });

@@ -14,10 +14,11 @@ export type CalendarEvent = {
   id: number;
   title: string;
   date: string;
-  source: 'french' | 'personal';
-  category: 'holiday' | 'traditional' | 'personal';
+  source: 'french' | 'personal' | 'school';
+  category: 'holiday' | 'traditional' | 'personal' | 'school';
   start_time: string | null;
   end_time: string | null;
+  end_date: string | null;
 };
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -32,6 +33,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       completed_at TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
+    CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS calendar_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -41,6 +43,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       event_key TEXT,
       start_time TEXT,
       end_time TEXT,
+      end_date TEXT,
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS calendar_events_date_idx ON calendar_events(date);
@@ -52,6 +55,8 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     await db.execAsync('ALTER TABLE tasks ADD COLUMN event_id INTEGER');
   }
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_event_idx ON tasks(event_id)');
+  const eventColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
+  if (!eventColumns.some(column => column.name === 'end_date')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN end_date TEXT');
   const year = new Date().getFullYear();
   for (let y = year - 1; y <= year + 5; y += 1) await ensureFrenchEventsForYear(db, y);
 }
@@ -146,6 +151,30 @@ export async function ensureFrenchEventsForYear(db: SQLiteDatabase, year: number
   }
 }
 
+export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: number, zone: 'A' | 'B' | 'C') {
+  // Calendrier métropolitain officiel 2026-2027 : dates de début et dernier jour des vacances.
+  if (year !== 2026 && year !== 2027) return;
+  const winter: Record<'A' | 'B' | 'C', [string, string]> = {
+    A: ['2027-02-13', '2027-02-28'], B: ['2027-02-20', '2027-03-07'], C: ['2027-02-06', '2027-02-21'],
+  };
+  const spring: Record<'A' | 'B' | 'C', [string, string]> = {
+    A: ['2027-04-10', '2027-04-25'], B: ['2027-04-17', '2027-05-02'], C: ['2027-04-03', '2027-04-18'],
+  };
+  const ranges: Array<[string, string, string]> = [
+    ['Vacances de la Toussaint', '2026-10-17', '2026-11-01'],
+    ['Vacances de Noël', '2026-12-19', '2027-01-03'],
+    [`Vacances d’hiver – zone ${zone}`, ...winter[zone]],
+    [`Vacances de printemps – zone ${zone}`, ...spring[zone]],
+    ['Vacances d’été', '2027-07-03', '2027-08-31'],
+  ];
+  for (const [title, start, end] of ranges) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO calendar_events (title, date, end_date, source, category, event_key, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      title, start, end, 'school', 'school', `school-${zone}-${start}`, new Date().toISOString()
+    );
+  }
+}
+
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
     'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? AND event_id IS NULL ORDER BY done ASC, id ASC',
@@ -169,8 +198,8 @@ export async function getEventsForMonth(db: SQLiteDatabase, year: number, month:
   const start = dateKey(new Date(year, month, 1));
   const end = dateKey(new Date(year, month + 1, 0));
   return db.getAllAsync<CalendarEvent>(
-    'SELECT id, title, date, source, category, start_time, end_time FROM calendar_events WHERE date BETWEEN ? AND ? ORDER BY date, start_time, title',
-    start, end
+    'SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY date, start_time, title',
+    end, start
   );
 }
 

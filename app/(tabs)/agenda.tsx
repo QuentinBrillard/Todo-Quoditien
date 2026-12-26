@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, setTaskDone, Task } from '../../src/database';
+import { ProfileButton } from '../../src/components/ProfileMenu';
+import { getSchoolZone } from '../../src/settings';
+import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, setTaskDone, Task } from '../../src/database';
 
 const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
@@ -19,18 +22,22 @@ export default function AgendaScreen() {
   const [newEventTime, setNewEventTime] = useState('');
   const [newTaskTitles, setNewTaskTitles] = useState<Record<number, string>>({});
   const [eventModal, setEventModal] = useState(false);
+  const [schoolZone, setSchoolZone] = useState<'A' | 'B' | 'C'>('C');
 
   const refresh = useCallback(async () => {
+    const zone = await getSchoolZone(db);
+    setSchoolZone(zone);
     await ensureFrenchEventsForYear(db, month.getFullYear());
+    await ensureSchoolHolidaysForYear(db, month.getFullYear(), zone);
     const rows = await getEventsForMonth(db, month.getFullYear(), month.getMonth());
     setEvents(rows);
     const pairs = await Promise.all(rows.map(async event => [event.id, await getTasksForEvent(db, event.id)] as const));
     setTasksByEvent(Object.fromEntries(pairs));
   }, [db, month]);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
-  const selectedEvents = useMemo(() => events.filter(event => event.date === selectedDate), [events, selectedDate]);
+  const selectedEvents = useMemo(() => events.filter(event => event.date <= selectedDate && (event.end_date || event.date) >= selectedDate), [events, selectedDate]);
   const days = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
@@ -87,7 +94,7 @@ export default function AgendaScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Agenda</Text>
+        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><ProfileButton /></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} style={styles.monthButton}>
@@ -101,7 +108,7 @@ export default function AgendaScreen() {
           <View style={styles.grid}>
             {weekDays.map((day, index) => <Text key={index} style={styles.weekDay}>{day}</Text>)}
             {days.map(({ date, key, inMonth }) => {
-              const count = events.filter(event => event.date === key).length;
+              const count = events.filter(event => event.date <= key && (event.end_date || event.date) >= key).length;
               const selected = selectedDate === key;
               const today = key === keyFor(new Date());
               return (
@@ -121,6 +128,7 @@ export default function AgendaScreen() {
           <View style={styles.legend}>
             <View style={styles.legendItem}><View style={styles.legendFrench} /><Text style={styles.legendText}>Fêtes françaises</Text></View>
             <View style={styles.legendItem}><View style={styles.legendPersonal} /><Text style={styles.legendText}>Mes événements</Text></View>
+            <View style={styles.legendItem}><View style={styles.legendSchool} /><Text style={styles.legendText}>Zone {schoolZone}</Text></View>
           </View>
         </View>
 
@@ -146,11 +154,11 @@ export default function AgendaScreen() {
           return (
             <View key={event.id} style={styles.eventCard}>
               <View style={styles.eventTop}>
-                <View style={[styles.eventMarker, event.source === 'french' ? styles.frenchMarker : styles.personalMarker]} />
+                <View style={[styles.eventMarker, event.source === 'french' ? styles.frenchMarker : event.source === 'school' ? styles.schoolMarker : styles.personalMarker]} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.eventTitle}>{event.title}</Text>
                   {event.start_time ? <Text style={styles.eventTime}>{event.start_time}</Text> : null}
-                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : 'Événement personnel'}</Text>
+                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
                 </View>
                 {event.source === 'personal' ? (
                   <Pressable onPress={() => removeEvent(event)} hitSlop={10}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
@@ -207,7 +215,8 @@ export default function AgendaScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F4F6FA' },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
-  title: { color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  title: { flex: 1, color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
   calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 15 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F4F6FA', alignItems: 'center', justifyContent: 'center' },
@@ -229,20 +238,22 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#596EE8' },
   legendPersonal: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#18865D' },
+  legendSchool: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E5A33B' },
   legendText: { color: '#758096', fontSize: 10, fontWeight: '600' },
   eventsHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 12, gap: 10 },
   sectionTitle: { color: '#1D2940', fontSize: 18, fontWeight: '800', textTransform: 'capitalize' },
   sectionSubtitle: { color: '#929BAD', fontSize: 12, marginTop: 3 },
   addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#596EE8', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  addEventText: { color: '#fff', fontSize: 12, fontWeight: '750' },
+  addEventText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 25 },
-  emptyTitle: { color: '#1D2940', fontSize: 16, fontWeight: '750', marginTop: 9 },
+  emptyTitle: { color: '#1D2940', fontSize: 16, fontWeight: '700', marginTop: 9 },
   emptyText: { color: '#758096', fontSize: 12, marginTop: 4 },
   eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 17, padding: 15, marginBottom: 11 },
   eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   eventMarker: { width: 9, height: 34, borderRadius: 5 },
   frenchMarker: { backgroundColor: '#596EE8' },
   personalMarker: { backgroundColor: '#18865D' },
+  schoolMarker: { backgroundColor: '#E5A33B' },
   eventTitle: { color: '#1D2940', fontSize: 15, fontWeight: '800' },
   eventTime: { color: '#596EE8', fontSize: 12, fontWeight: '700', marginTop: 3 },
   eventType: { color: '#929BAD', fontSize: 11, marginTop: 3 },

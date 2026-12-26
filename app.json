@@ -4,13 +4,14 @@
     "slug": "todo-quotidien",
     "owner": "krazzz",
     "scheme": "monquotidien",
-    "version": "1.0.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "plugins": [
       "expo-router",
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true
