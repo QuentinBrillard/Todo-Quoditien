@@ -32,6 +32,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="lists"
+        options={{
+          title: 'Listes',
+          tabBarIcon: ({ color, size }) => <Ionicons name="list-outline" color={color} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }
