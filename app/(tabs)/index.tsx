@@ -3,7 +3,7 @@ import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, T
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Task, addTask, deleteTask, getTaskReminders, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
+import { Task, addTask, deleteTask, getDailyCycle, getTaskReminders, getTasksForToday, setTaskDone } from '../../src/database';
 import { useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
@@ -33,11 +33,12 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     const currentDay = dateKey();
     setToday(currentDay);
-    await rolloverOpenTasks(db, currentDay);
+    const cycle = await getDailyCycle(db, currentDay);
+    if (!cycle.greeted) { router.replace('/bonjour'); return; }
     const rows = await getTasksForToday(db, currentDay);
     setTasks(rows);
     setLoading(false);
-  }, [db]);
+  }, [db, router]);
 
   useEffect(() => {
     refresh();
@@ -119,6 +120,7 @@ export default function HomeScreen() {
           )}
         />
 
+        <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#596EE8"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
         <View style={styles.addBar}>
           <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
             placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={onAdd}
@@ -161,6 +163,8 @@ const styles = StyleSheet.create({
   taskTitle: { color: '#1D2940', fontSize: 15, fontWeight: '600' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
+  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 9, marginTop: 5 },
+  nightText: { color: '#596EE8', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
   addButton: { backgroundColor: '#596EE8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11 },
