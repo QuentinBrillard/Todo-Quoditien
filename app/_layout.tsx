@@ -9,6 +9,12 @@ import { migrateDbIfNeeded } from '../src/database';
 function NotificationNavigation() {
   const router = useRouter();
   useEffect(() => {
+    const openResponse = (response: Notifications.NotificationResponse | null) => {
+      const type = response?.notification.request.content.data?.type;
+      if (type === 'bonjour') router.push('/bonjour');
+      if (type === 'bonnenuit') router.push('/bonnenuit');
+    };
+    Notifications.getLastNotificationResponseAsync().then(openResponse).catch(() => undefined);
     const subscription = Notifications.addNotificationResponseReceivedListener(response => {
       const type = response.notification.request.content.data?.type;
       if (type === 'bonjour') router.push('/bonjour');
