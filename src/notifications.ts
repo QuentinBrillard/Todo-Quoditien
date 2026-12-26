@@ -28,3 +28,28 @@ export async function cancelTaskNotifications(notificationIds: Array<string | nu
     })
   ));
 }
+
+
+export async function scheduleDailyRoutineNotification(kind: 'bonjour' | 'bonnenuit', hour: number, minute: number): Promise<string | null> {
+  const permission = await Notifications.getPermissionsAsync();
+  const granted = permission.granted || (await Notifications.requestPermissionsAsync()).granted;
+  if (!granted) return null;
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('daily-routine', {
+      name: 'Rituels quotidiens', importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+  return Notifications.scheduleNotificationAsync({
+    content: {
+      title: kind === 'bonjour' ? 'Bonjour ☀️' : 'Bonne nuit 🌙',
+      body: kind === 'bonjour' ? 'Découvre ta journée et tes tâches.' : 'Fais le bilan de ta journée.',
+      sound: true,
+      data: { type: kind },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute, channelId: 'daily-routine' },
+  });
+}
+
+export async function cancelNotification(id: string | null) {
+  if (id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
+}
