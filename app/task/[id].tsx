@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +25,7 @@ export default function TaskDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
     (async () => {
       const task = await getTaskById(db, taskId);
@@ -41,7 +41,7 @@ export default function TaskDetailScreen() {
       setLoading(false);
     })().catch(error => { console.error(error); Alert.alert('Erreur', 'Impossible de charger cette tâche.'); router.back(); });
     return () => { active = false; };
-  }, [db, taskId, router]);
+  }, [db, taskId, router]));
 
   function addReminder() {
     setReminders(rows => [...rows, { key: `${Date.now()}-${Math.random()}`, date: tomorrow(), time: '09:00' }]);
