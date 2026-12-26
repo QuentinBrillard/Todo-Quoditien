@@ -23,7 +23,7 @@ function NotificationNavigation() {
     });
     return () => subscription.remove();
   }, [router]);
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />;
 }
 
 export default function RootLayout() {
