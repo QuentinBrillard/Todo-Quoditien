@@ -295,7 +295,21 @@ export async function getTasksForList(db: SQLiteDatabase, listId: number): Promi
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
-export async function setTaskEventLeadDays(db: SQLiteDatabase, taskId: number, days: number) {\n  const task = await getTaskById(db, taskId);\n  if (!task?.event_id) throw new Error('Cette tâche n’est pas associée à un événement.');\n  await assertDayEditable(db, task.day);\n  const safeDays = Math.max(0, Math.min(365, Math.floor(days)));\n  const event = await db.getFirstAsync<{ date: string }>('SELECT date FROM calendar_events WHERE id = ?', task.event_id);\n  if (!event) throw new Error('Événement introuvable.');\n  const start = new Date(event.date + 'T12:00:00');\n  start.setDate(start.getDate() - safeDays);\n  const startDay = dateKey(start);\n  const today = dateKey(new Date());\n  await db.runAsync('UPDATE tasks SET event_lead_days = ?, day = ? WHERE id = ?', safeDays, startDay < today ? today : startDay, taskId);\n}\n\nexport async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
+export async function setTaskEventLeadDays(db: SQLiteDatabase, taskId: number, days: number) {
+  const task = await getTaskById(db, taskId);
+  if (!task?.event_id) throw new Error('Cette tâche n’est pas associée à un événement.');
+  await assertDayEditable(db, task.day);
+  const safeDays = Math.max(0, Math.min(365, Math.floor(days)));
+  const event = await db.getFirstAsync<{ date: string }>('SELECT date FROM calendar_events WHERE id = ?', task.event_id);
+  if (!event) throw new Error('Événement introuvable.');
+  const start = new Date(event.date + 'T12:00:00');
+  start.setDate(start.getDate() - safeDays);
+  const startDay = dateKey(start);
+  const today = dateKey(new Date());
+  await db.runAsync('UPDATE tasks SET event_lead_days = ?, day = ? WHERE id = ?', safeDays, startDay < today ? today : startDay, taskId);
+}
+
+export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
   const task = await getTaskById(db, taskId);
   if (task) await assertDayEditable(db, task.day);
   if (listId !== null) {
