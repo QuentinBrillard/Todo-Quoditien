@@ -9,8 +9,8 @@ import { cancelNotification, scheduleDailyRoutineNotification } from '../src/not
 
 export default function NotificationsScreen() {
  const db=useSQLiteContext();const router=useRouter();const [prefs,setPrefs]=useState<NotificationPreferences>(DEFAULT_NOTIFICATIONS);
- const [bonjour,setBonjour]=useState(true);const [night,setNight]=useState(true);const [morningTime,setMorningTime]=useState('08:00');const [nightTime,setNightTime]=useState('21:30');const [saving,setSaving]=useState(false);
- useEffect(()=>{(async()=>{setPrefs(await getNotificationPreferences(db));setBonjour((await getSetting(db,'daily_bonjour_enabled','true'))==='true');setNight((await getSetting(db,'daily_night_enabled','true'))==='true');setMorningTime(await getSetting(db,'daily_bonjour_time','08:00'));setNightTime(await getSetting(db,'daily_night_time','21:30'));})().catch(console.error);},[db]);
+ const [bonjour,setBonjour]=useState(false);const [night,setNight]=useState(false);const [morningTime,setMorningTime]=useState('08:00');const [nightTime,setNightTime]=useState('21:30');const [saving,setSaving]=useState(false);
+ useEffect(()=>{(async()=>{setPrefs(await getNotificationPreferences(db));setBonjour((await getSetting(db,'daily_bonjour_enabled','false'))==='true');setNight((await getSetting(db,'daily_night_enabled','false'))==='true');setMorningTime(await getSetting(db,'daily_bonjour_time','08:00'));setNightTime(await getSetting(db,'daily_night_time','21:30'));})().catch(console.error);},[db]);
  async function update(key:keyof NotificationPreferences,value:boolean){const next={...prefs,[key]:value};setPrefs(next);await saveNotificationPreferences(db,next);}
  function validTime(value:string){return /^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(value);}
  async function saveRoutine(){
