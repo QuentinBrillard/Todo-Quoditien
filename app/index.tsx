@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../src/database';
+import { getDailyMantra } from '../src/mantras';
 
 const dateKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -22,6 +23,8 @@ export default function HomeScreen() {
   const headingDate = useMemo(() => new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long'
   }).format(new Date(`${today}T12:00:00`)), [today]);
+
+  const dailyMantra = useMemo(() => getDailyMantra(new Date(`${today}T12:00:00`)), [today]);
 
   const refresh = useCallback(async () => {
     const currentDay = dateKey();
@@ -73,7 +76,10 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <Text style={styles.eyebrow}>MON QUOTIDIEN</Text>
           <Text style={styles.date}>{headingDate}</Text>
-          <Text style={styles.subtitle}>Une chose après l’autre. Tu avances à ton rythme.</Text>
+          <View style={styles.mantra}>
+            <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
+            <Text style={styles.mantraText}>{dailyMantra}</Text>
+          </View>
           <View style={styles.progressRow}>
             <View style={styles.dot} />
             <Text style={styles.progressText}>{completed} / {tasks.length} tâche{tasks.length > 1 ? 's' : ''} terminée{completed > 1 ? 's' : ''}</Text>
@@ -141,7 +147,9 @@ const styles = StyleSheet.create({
   header: { paddingTop: 16, paddingBottom: 22 },
   eyebrow: { color: '#596EE8', fontSize: 11, letterSpacing: 2, fontWeight: '800', marginBottom: 8 },
   date: { color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, textTransform: 'capitalize' },
-  subtitle: { color: '#758096', fontSize: 14, marginTop: 8 },
+  mantra: { borderLeftWidth: 3, borderLeftColor: '#596EE8', paddingLeft: 13, marginTop: 14, marginBottom: 2 },
+  mantraLabel: { color: '#596EE8', fontSize: 11, letterSpacing: 1.1, fontWeight: '800', marginBottom: 5 },
+  mantraText: { color: '#1D2940', fontSize: 15, lineHeight: 22, fontWeight: '500' },
   progressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 19, gap: 8 },
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#18865D' },
   progressText: { color: '#758096', fontSize: 12, fontWeight: '600' },
