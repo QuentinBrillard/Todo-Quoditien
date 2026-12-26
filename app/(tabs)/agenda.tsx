@@ -1,12 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
+import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
-import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, setTaskDone, Task } from '../../src/database';
+import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, Task } from '../../src/database';
 
 const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
@@ -14,6 +15,7 @@ const dayTitle = (date: string) => new Intl.DateTimeFormat('fr-FR', { weekday: '
 
 export default function AgendaScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(keyFor(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -103,6 +105,11 @@ export default function AgendaScreen() {
     Alert.alert('Supprimer cet événement ?', event.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        const eventTasks = tasksByEvent[event.id] || [];
+        for (const task of eventTasks) {
+          const reminders = await getTaskReminders(db, task.id);
+          await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
+        }
         await deleteEvent(db, event.id);
         await refresh();
       }}
@@ -194,7 +201,7 @@ export default function AgendaScreen() {
                     {task.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                   </Pressable>
                   <Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text>
-                  <Pressable onPress={async () => { await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
+                  <Pressable onPress={async () => { const reminders = await getTaskReminders(db, task.id); await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id)); await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
                     <Ionicons name="close" size={18} color="#A1A9B8" />
                   </Pressable>
                 </View>
