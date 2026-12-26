@@ -127,13 +127,13 @@ export default function TaskDetailScreen() {
             <View style={styles.associationRow}>
               <Ionicons name="list-outline" size={19} color="#758096" />
               <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || 'Aucune liste associée'}</Text></View>
-              <Pressable onPress={() => router.push('/lists')}><Text style={styles.manageLists}>Gérer</Text></Pressable>
+              <Pressable onPress={() => router.push('/(tabs)/lists')}><Text style={styles.manageLists}>Gérer</Text></Pressable>
             </View>
             <View style={styles.listChoices}>
               <Pressable onPress={() => setListId(null)} style={[styles.listChoice, listId === null && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === null && styles.listChoiceTextSelected]}>Aucune</Text></Pressable>
               {lists.map(item => <Pressable key={item.id} onPress={() => setListId(item.id)} style={[styles.listChoice, listId === item.id && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === item.id && styles.listChoiceTextSelected]}>{item.name}</Text></Pressable>)}
             </View>
-            <Pressable onPress={() => router.push('/lists')} style={styles.createListLink}><Ionicons name="add-circle-outline" size={17} color="#596EE8"/><Text style={styles.createListText}>Créer une liste</Text></Pressable>
+            <Pressable onPress={() => router.push('/(tabs)/lists')} style={styles.createListLink}><Ionicons name="add-circle-outline" size={17} color="#596EE8"/><Text style={styles.createListText}>Créer une liste</Text></Pressable>
           </View>
           <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
         </ScrollView>
