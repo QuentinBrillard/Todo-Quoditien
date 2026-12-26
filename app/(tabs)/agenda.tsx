@@ -96,8 +96,13 @@ export default function AgendaScreen() {
   }
 
   async function toggleTask(task: Task) {
-    await setTaskDone(db, task.id, !task.done);
-    await refresh();
+    try {
+      await setTaskDone(db, task.id, !task.done);
+      await refresh();
+    } catch (error) {
+      console.error('Erreur lors de la modification de la tâche', error);
+      Alert.alert('Modification impossible', 'Cette tâche ne peut pas être modifiée car sa journée est clôturée.');
+    }
   }
 
   function removeEvent(event: CalendarEvent) {
@@ -105,11 +110,16 @@ export default function AgendaScreen() {
     Alert.alert('Supprimer cet événement ?', event.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const eventTasks = await getTasksForEvent(db, event.id);
-        const reminders = (await Promise.all(eventTasks.map(task => getTaskReminders(db, task.id)))).flat();
-        await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
-        await deleteEvent(db, event.id);
-        await refresh();
+        try {
+          const eventTasks = await getTasksForEvent(db, event.id);
+          const reminders = (await Promise.all(eventTasks.map(task => getTaskReminders(db, task.id)))).flat();
+          await deleteEvent(db, event.id);
+          await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
+          await refresh();
+        } catch (error) {
+          console.error('Erreur lors de la suppression de l’événement', error);
+          Alert.alert('Suppression impossible', 'Cet événement contient peut-être des tâches liées à une journée clôturée.');
+        }
       }}
     ]);
   }
@@ -191,7 +201,6 @@ export default function AgendaScreen() {
               </View>
               <View style={styles.taskHeader}>
                 <Text style={styles.taskSection}>Tâches associées</Text>
-                <Text style={styles.taskCount}>{completed}/{tasks.length}</Text>
               </View>
               {tasks.map(task => (
                 <View key={task.id} style={styles.taskRow}>
@@ -218,8 +227,13 @@ export default function AgendaScreen() {
                     onPress={async () => {
                       const reminders = await getTaskReminders(db, task.id);
                       await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
-                      await deleteTask(db, task.id);
-                      await refresh();
+                      try {
+                        await deleteTask(db, task.id);
+                        await refresh();
+                      } catch (error) {
+                        console.error('Erreur lors de la suppression de la tâche', error);
+                        Alert.alert('Suppression impossible', 'Cette tâche ne peut pas être supprimée car sa journée est clôturée.');
+                      }
                     }}
                     hitSlop={8}
                     style={styles.deleteTaskButton}
