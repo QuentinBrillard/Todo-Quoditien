@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
-import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
 import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, Task } from '../../src/database';
 
@@ -16,7 +15,6 @@ const dayTitle = (date: string) => new Intl.DateTimeFormat('fr-FR', { weekday: '
 
 export default function AgendaScreen() {
   const db = useSQLiteContext();
-  const router = useRouter();
   const router = useRouter();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(keyFor(new Date()));
@@ -107,11 +105,6 @@ export default function AgendaScreen() {
     Alert.alert('Supprimer cet événement ?', event.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        const eventTasks = tasksByEvent[event.id] || [];
-        for (const task of eventTasks) {
-          const reminders = await getTaskReminders(db, task.id);
-          await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
-        }
         const eventTasks = await getTasksForEvent(db, event.id);
         const reminders = (await Promise.all(eventTasks.map(task => getTaskReminders(db, task.id)))).flat();
         await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
