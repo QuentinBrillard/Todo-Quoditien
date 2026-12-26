@@ -63,7 +63,7 @@ export default function TaskDetailScreen() {
         const date = new Date(`${item.date}T${item.time}:00`);
         const notificationId = await scheduleTaskNotification(cleanTitle, date);
         if (!notificationId) permissionMissing = true;
-        await addTaskReminder(db, taskId, date.toISOString(), notificationId);
+        await addTaskReminder(db, taskId, `${item.date}T${item.time}:00`, notificationId);
       }
       if (permissionMissing && parsed.length) Alert.alert('Rappels enregistrés', 'Autorise les notifications dans les réglages du téléphone pour recevoir les alertes.');
       router.back();
