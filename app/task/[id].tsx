@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, setTaskList, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
+import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, setTaskEventLeadDays, setTaskList, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 import { TimeWheelPicker } from '../../src/components/TimeWheelPicker';
 
@@ -19,7 +19,7 @@ export default function TaskDetailScreen() {
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [lists, setLists] = useState<TaskList[]>([]);
-  const [listId, setListId] = useState<number | null>(null);
+  const [listId, setListId] = useState<number | null>(null);\n  const [eventLeadDays, setEventLeadDays] = useState(0);\n  const [eventTitle, setEventTitle] = useState<string | null>(null);\n  const [eventDate, setEventDate] = useState<string | null>(null);\n  const [hasEvent, setHasEvent] = useState(false);
   const [reminders, setReminders] = useState<DraftReminder[]>([]);
   const [savedReminders, setSavedReminders] = useState<TaskReminder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +35,7 @@ export default function TaskDetailScreen() {
       if (!active) return;
       setTitle(task.title);
       setLists(availableLists);
-      setListId(task.list_id ?? null);
+      setListId(task.list_id ?? null);\n      setEventLeadDays(task.event_lead_days ?? 0);\n      setEventTitle(task.event_title ?? null);\n      setEventDate(task.event_date ?? null);\n      setHasEvent(task.event_id !== null);
       setSavedReminders(rows);
       setReminders(rows.map(row => ({ key: String(row.id), date: row.datetime.slice(0,10), time: row.datetime.slice(11,16) })));
       setLoading(false);
@@ -66,7 +66,7 @@ export default function TaskDetailScreen() {
       await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
       await clearTaskReminders(db, taskId);
       await updateTaskTitle(db, taskId, cleanTitle);
-      await setTaskList(db, taskId, listId);
+      await setTaskList(db, taskId, listId);\n      if (hasEvent) await setTaskEventLeadDays(db, taskId, eventLeadDays);
       let permissionMissing = false;
       for (const item of parsed) {
         const date = new Date(`${item.date}T${item.time}:00`);
@@ -148,5 +148,5 @@ const styles = StyleSheet.create({
   heading:{fontSize:27,fontWeight:'800',color:'#1D2940',marginBottom:20}, label:{fontSize:12,fontWeight:'800',color:'#758096',marginBottom:8}, input:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E3E7EF',borderRadius:13,padding:14,fontSize:15,color:'#1D2940'},
   sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:28,marginBottom:13},sectionTitle:{fontSize:16,fontWeight:'800',color:'#1D2940'},hint:{fontSize:11,color:'#929BAD',marginTop:4},count:{backgroundColor:'#EEF0FF',borderRadius:20,minWidth:28,padding:7,alignItems:'center'},countText:{color:'#596EE8',fontWeight:'800'},
   reminder:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E8EBF1',borderRadius:15,padding:13,marginBottom:10},reminderTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12},reminderTitle:{fontSize:13,fontWeight:'800',color:'#1D2940'},fields:{flexDirection:'row',gap:10},field:{flex:1},labelSmall:{fontSize:10,color:'#929BAD',fontWeight:'700',marginBottom:5},inputSmall:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#E8EBF1',borderRadius:10,padding:10,color:'#1D2940'},
-  addReminder:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:'#D9DEEA',borderStyle:'dashed',borderRadius:13,padding:13,marginTop:2},addReminderText:{fontSize:13,fontWeight:'800',color:'#596EE8'},note:{fontSize:11,lineHeight:17,color:'#929BAD',marginTop:18},save:{backgroundColor:'#596EE8',borderRadius:14,alignItems:'center',padding:15,marginTop:24},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},disabled:{opacity:.5}
+  addReminder:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:'#D9DEEA',borderStyle:'dashed',borderRadius:13,padding:13,marginTop:2},addReminderText:{fontSize:13,fontWeight:'800',color:'#596EE8'},note:{fontSize:11,lineHeight:17,color:'#929BAD',marginTop:18},eventTiming:{backgroundColor:'#F3F5FF',borderWidth:1,borderColor:'#E0E5FF',borderRadius:14,padding:13,marginTop:12,marginBottom:15},eventTimingHeader:{flexDirection:'row',alignItems:'center',gap:9},eventDescription:{fontSize:11,lineHeight:16,color:'#758096',marginTop:9},leadDaysRow:{flexDirection:'row',alignItems:'center',marginTop:13,gap:7},leadDaysLabel:{fontSize:12,fontWeight:'700',color:'#1D2940'},stepper:{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:10,borderWidth:1,borderColor:'#E0E5FF'},stepButton:{width:34,height:34,alignItems:'center',justifyContent:'center'},stepValue:{minWidth:36,textAlign:'center',fontSize:13,fontWeight:'800',color:'#1D2940'},leadDaysAfter:{fontSize:12,color:'#758096'},save:{backgroundColor:'#596EE8',borderRadius:14,alignItems:'center',padding:15,marginTop:24},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},disabled:{opacity:.5}
 });
