@@ -8,6 +8,7 @@ export type Task = {
   created_at: string;
   completed_at: string | null;
   event_id: number | null;
+  list_id: number | null;
 };
 
 export type TaskReminder = { id: number; task_id: number; datetime: string; notification_id: string | null };
@@ -35,6 +36,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       completed_at TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
+    CREATE TABLE IF NOT EXISTS task_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS task_reminders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
@@ -66,6 +68,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     await db.execAsync('ALTER TABLE tasks ADD COLUMN event_id INTEGER');
   }
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_event_idx ON tasks(event_id)');
+  const taskColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!taskColumns.some(column => column.name === 'list_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN list_id INTEGER REFERENCES task_lists(id) ON DELETE SET NULL');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
   const eventColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
   if (!eventColumns.some(column => column.name === 'end_date')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN end_date TEXT');
   const year = new Date().getFullYear();
@@ -188,7 +193,7 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? AND event_id IS NULL ORDER BY done ASC, id ASC',
+    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE day = ? AND event_id IS NULL ORDER BY done ASC, id ASC',
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
@@ -217,7 +222,7 @@ export async function getEventsForMonth(db: SQLiteDatabase, year: number, month:
 
 export async function getTasksForEvent(db: SQLiteDatabase, eventId: number): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE event_id = ? ORDER BY done ASC, id ASC',
+    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE event_id = ? ORDER BY done ASC, id ASC',
     eventId
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
@@ -248,8 +253,43 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 }
 
 export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
-  const row = await db.getFirstAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE id = ?', id);
+  const row = await db.getFirstAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE id = ?', id);
   return row ? { ...row, done: row.done === 1 } : null;
+}
+
+export type TaskList = { id: number; name: string; created_at: string; task_count: number };
+
+export async function getTaskLists(db: SQLiteDatabase): Promise<TaskList[]> {
+  return db.getAllAsync<TaskList>(
+    'SELECT l.id, l.name, l.created_at, COUNT(t.id) AS task_count FROM task_lists l LEFT JOIN tasks t ON t.list_id = l.id GROUP BY l.id ORDER BY l.name COLLATE NOCASE'
+  );
+}
+
+export async function createTaskList(db: SQLiteDatabase, name: string) {
+  const clean = name.trim();
+  if (!clean) throw new Error('Le nom de la liste est obligatoire.');
+  await db.runAsync('INSERT INTO task_lists (name, created_at) VALUES (?, ?)', clean, new Date().toISOString());
+}
+
+export async function renameTaskList(db: SQLiteDatabase, id: number, name: string) {
+  const clean = name.trim();
+  if (!clean) throw new Error('Le nom de la liste est obligatoire.');
+  await db.runAsync('UPDATE task_lists SET name = ? WHERE id = ?', clean, id);
+}
+
+export async function deleteTaskList(db: SQLiteDatabase, id: number) {
+  await db.runAsync('UPDATE tasks SET list_id = NULL WHERE list_id = ?', id);
+  await db.runAsync('DELETE FROM task_lists WHERE id = ?', id);
+}
+
+export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
+  const task = await getTaskById(db, taskId);
+  if (task) await assertDayEditable(db, task.day);
+  if (listId !== null) {
+    const list = await db.getFirstAsync<{ id: number }>('SELECT id FROM task_lists WHERE id = ?', listId);
+    if (!list) throw new Error('Cette liste n’existe plus.');
+  }
+  await db.runAsync('UPDATE tasks SET list_id = ? WHERE id = ?', listId, taskId);
 }
 
 export async function getTaskReminders(db: SQLiteDatabase, taskId: number): Promise<TaskReminder[]> {
@@ -329,7 +369,7 @@ export async function unlockDailyCycle(db: SQLiteDatabase, day: string) {
 }
 
 export async function getTasksForDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
-  const rows = await db.getAllAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? ORDER BY done ASC, id ASC', day);
+  const rows = await db.getAllAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE day = ? ORDER BY done ASC, id ASC', day);
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
@@ -348,7 +388,7 @@ export async function assertDayEditable(db: SQLiteDatabase, day: string) {
 
 export async function getOpenTasksBeforeDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE done = 0 AND event_id IS NULL AND day < ? ORDER BY day ASC, id ASC',
+    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE done = 0 AND event_id IS NULL AND day < ? ORDER BY day ASC, id ASC',
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
