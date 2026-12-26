@@ -10,7 +10,7 @@ import { getDailyMantra } from '../src/mantras';
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 export default function BonjourScreen() {
   const db=useSQLiteContext(); const router=useRouter(); const today=key(new Date());
-  const [moved,setMoved]=useState(0); const [tasks,setTasks]=useState<Task[]>([]); const [events,setEvents]=useState<CalendarEvent[]>([]);
+  const [moved,setMoved]=useState(0); const [movedTasks,setMovedTasks]=useState<Task[]>([]); const [tasks,setTasks]=useState<Task[]>([]); const [events,setEvents]=useState<CalendarEvent[]>([]);
   const [ready,setReady]=useState(false); const opacity=useRef(new Animated.Value(0)).current; const rise=useRef(new Animated.Value(18)).current;
   useEffect(()=>{(async()=>{const pending=await getOpenTasksBeforeDay(db,today);const count=await openBonjourCycle(db,today);setMoved(count);setMovedTasks(pending);setTasks(await getTasksForDay(db,today));setEvents(await getEventsForDay(db,today));setReady(true);Animated.parallel([Animated.timing(opacity,{toValue:1,duration:500,useNativeDriver:true}),Animated.spring(rise,{toValue:0,useNativeDriver:true})]).start();})().catch(console.error);},[db,today,opacity,rise]);
   return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}>
