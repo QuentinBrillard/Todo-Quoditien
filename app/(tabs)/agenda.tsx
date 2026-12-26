@@ -200,7 +200,7 @@ export default function AgendaScreen() {
                   <Pressable onPress={() => toggleTask(task)} style={[styles.checkbox, task.done && styles.checkboxDone]}>
                     {task.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                   </Pressable>
-                  <Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text>
+                  <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}`)}><Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text></Pressable>
                   <Pressable onPress={async () => { const reminders = await getTaskReminders(db, task.id); await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id)); await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
                     <Ionicons name="close" size={18} color="#A1A9B8" />
                   </Pressable>
