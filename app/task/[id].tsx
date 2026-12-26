@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { addTaskReminder, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
+import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
+
+type DraftReminder = { key: string; date: string; time: string };
+const tomorrow = () => { const d = new Date(); d.setDate(d.getDate()+1); return dateKey(d); };
+const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+export default function TaskDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const taskId = Number(id);
+  const db = useSQLiteContext();
+  const router = useRouter();
+  const [title, setTitle] = useState('');
+  const [reminders, setReminders] = useState<DraftReminder[]>([]);
+  const [savedReminders, setSavedReminders] = useState<TaskReminder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const task = await getTaskById(db, taskId);
+      if (!task) { Alert.alert('Tâche introuvable', 'Cette tâche n’existe plus.'); router.back(); return; }
+      const rows = await getTaskReminders(db, taskId);
+      if (!active) return;
+      setTitle(task.title);
+      setSavedReminders(rows);
+      setReminders(rows.map(row => ({ key: String(row.id), date: row.datetime.slice(0,10), time: row.datetime.slice(11,16) })));
+      setLoading(false);
+    })().catch(error => { console.error(error); Alert.alert('Erreur', 'Impossible de charger cette tâche.'); router.back(); });
+    return () => { active = false; };
+  }, [db, taskId, router]);
+
+  function addReminder() {
+    setReminders(rows => [...rows, { key: `${Date.now()}-${Math.random()}`, date: tomorrow(), time: '09:00' }]);
+  }
+
+  async function save() {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) { Alert.alert('Nom manquant', 'Saisis un nom pour cette tâche.'); return; }
+    const parsed = reminders.map(item => ({ ...item, date: item.date.trim(), time: item.time.trim() }));
+    for (const item of parsed) {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time)) {
+        Alert.alert('Rappel invalide', 'Utilise une date au format AAAA-MM-JJ et une heure au format HH:MM.'); return;
+      }
+      if (new Date(`${item.date}T${item.time}:00`).getTime() <= Date.now()) {
+        Alert.alert('Date passée', 'Chaque rappel doit être programmé dans le futur.'); return;
+      }
+    }
+    setSaving(true);
+    try {
+      await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
+      await clearTaskReminders(db, taskId);
+      await updateTaskTitle(db, taskId, cleanTitle);
+      let permissionMissing = false;
+      for (const item of parsed) {
+        const date = new Date(`${item.date}T${item.time}:00`);
+        const notificationId = await scheduleTaskNotification(cleanTitle, date);
+        if (!notificationId) permissionMissing = true;
+        await addTaskReminder(db, taskId, date.toISOString(), notificationId);
+      }
+      if (permissionMissing && parsed.length) Alert.alert('Rappels enregistrés', 'Autorise les notifications dans les réglages du téléphone pour recevoir les alertes.');
+      router.back();
+    } catch (error) {
+      console.error('Erreur sauvegarde tâche', error);
+      Alert.alert('Enregistrement impossible', 'La tâche ou ses rappels n’ont pas pu être enregistrés.');
+    } finally { setSaving(false); }
+  }
+
+  function remove() {
+    Alert.alert('Supprimer cette tâche ?', title, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
+        await deleteTask(db, taskId);
+        router.back();
+      } },
+    ]);
+  }
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.header}>
+            <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={22} color="#1D2940" /></Pressable>
+            <Text style={styles.headerTitle}>Détail de la tâche</Text>
+            <Pressable onPress={remove} style={styles.delete}><Ionicons name="trash-outline" size={20} color="#B34B58" /></Pressable>
+          </View>
+          <Text style={styles.heading}>Modifier la tâche</Text>
+          <Text style={styles.label}>Nom de la tâche</Text>
+          <TextInput value={title} onChangeText={setTitle} placeholder="Nom de la tâche" style={styles.input} maxLength={180} editable={!loading} />
+          <View style={styles.sectionHeader}>
+            <View><Text style={styles.sectionTitle}>Rappels et notifications</Text><Text style={styles.hint}>Une notification sera envoyée à chaque date et heure.</Text></View>
+            <View style={styles.count}><Text style={styles.countText}>{reminders.length}</Text></View>
+          </View>
+          {reminders.map((reminder, index) => (
+            <View key={reminder.key} style={styles.reminder}>
+              <View style={styles.reminderTop}><Text style={styles.reminderTitle}>Rappel {index+1}</Text><Pressable onPress={() => setReminders(rows => rows.filter(row => row.key !== reminder.key))}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable></View>
+              <View style={styles.fields}>
+                <View style={styles.field}><Text style={styles.labelSmall}>Date (AAAA-MM-JJ)</Text><TextInput value={reminder.date} onChangeText={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, date: value } : row))} style={styles.inputSmall} placeholder="2026-12-27" /></View>
+                <View style={styles.field}><Text style={styles.labelSmall}>Heure (HH:MM)</Text><TextInput value={reminder.time} onChangeText={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, time: value } : row))} style={styles.inputSmall} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} /></View>
+              </View>
+            </View>
+          ))}
+          <Pressable onPress={addReminder} style={styles.addReminder}><Ionicons name="add-circle-outline" size={19} color="#596EE8" /><Text style={styles.addReminderText}>Ajouter un rappel</Text></Pressable>
+          <Text style={styles.note}>Les rappels sont indépendants de l’échéance d’un événement. Une tâche peut aussi exister sans liste ni événement.</Text>
+          <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe:{flex:1,backgroundColor:'#F4F6FA'}, flex:{flex:1}, container:{width:'100%',maxWidth:720,alignSelf:'center',padding:20,paddingBottom:36},
+  header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:25}, back:{padding:7}, headerTitle:{fontSize:16,fontWeight:'800',color:'#1D2940'}, delete:{padding:8},
+  heading:{fontSize:27,fontWeight:'800',color:'#1D2940',marginBottom:20}, label:{fontSize:12,fontWeight:'800',color:'#758096',marginBottom:8}, input:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E3E7EF',borderRadius:13,padding:14,fontSize:15,color:'#1D2940'},
+  sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:28,marginBottom:13},sectionTitle:{fontSize:16,fontWeight:'800',color:'#1D2940'},hint:{fontSize:11,color:'#929BAD',marginTop:4},count:{backgroundColor:'#EEF0FF',borderRadius:20,minWidth:28,padding:7,alignItems:'center'},countText:{color:'#596EE8',fontWeight:'800'},
+  reminder:{backgroundColor:'#fff',borderWidth:1,borderColor:'#E8EBF1',borderRadius:15,padding:13,marginBottom:10},reminderTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12},reminderTitle:{fontSize:13,fontWeight:'800',color:'#1D2940'},fields:{flexDirection:'row',gap:10},field:{flex:1},labelSmall:{fontSize:10,color:'#929BAD',fontWeight:'700',marginBottom:5},inputSmall:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#E8EBF1',borderRadius:10,padding:10,color:'#1D2940'},
+  addReminder:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:'#D9DEEA',borderStyle:'dashed',borderRadius:13,padding:13,marginTop:2},addReminderText:{fontSize:13,fontWeight:'800',color:'#596EE8'},note:{fontSize:11,lineHeight:17,color:'#929BAD',marginTop:18},save:{backgroundColor:'#596EE8',borderRadius:14,alignItems:'center',padding:15,marginTop:24},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},disabled:{opacity:.5}
+});
