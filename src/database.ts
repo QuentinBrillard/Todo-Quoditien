@@ -9,6 +9,9 @@ export type Task = {
   completed_at: string | null;
   event_id: number | null;
   list_id: number | null;
+  event_lead_days?: number;
+  event_title?: string | null;
+  event_date?: string | null;
 };
 
 export type TaskReminder = { id: number; task_id: number; datetime: string; notification_id: string | null };
@@ -68,6 +71,8 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     await db.execAsync('ALTER TABLE tasks ADD COLUMN event_id INTEGER');
   }
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_event_idx ON tasks(event_id)');
+  const eventTaskColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!eventTaskColumns.some(column => column.name === 'event_lead_days')) await db.execAsync('ALTER TABLE tasks ADD COLUMN event_lead_days INTEGER NOT NULL DEFAULT 0');
   const taskColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!taskColumns.some(column => column.name === 'list_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN list_id INTEGER REFERENCES task_lists(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
@@ -193,7 +198,7 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE day = ? AND event_id IS NULL ORDER BY done ASC, id ASC',
+    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id, event_lead_days FROM tasks WHERE day = ? ORDER BY done ASC, id ASC',
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
@@ -253,7 +258,7 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 }
 
 export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
-  const row = await db.getFirstAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE id = ?', id);
+  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
   return row ? { ...row, done: row.done === 1 } : null;
 }
 
@@ -290,7 +295,7 @@ export async function getTasksForList(db: SQLiteDatabase, listId: number): Promi
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
-export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
+export async function setTaskEventLeadDays(db: SQLiteDatabase, taskId: number, days: number) {\n  const task = await getTaskById(db, taskId);\n  if (!task?.event_id) throw new Error('Cette tâche n’est pas associée à un événement.');\n  await assertDayEditable(db, task.day);\n  const safeDays = Math.max(0, Math.min(365, Math.floor(days)));\n  await db.runAsync('UPDATE tasks SET event_lead_days = ? WHERE id = ?', safeDays, taskId);\n}\n\nexport async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
   const task = await getTaskById(db, taskId);
   if (task) await assertDayEditable(db, task.day);
   if (listId !== null) {
@@ -360,8 +365,9 @@ export async function openBonjourCycle(db: SQLiteDatabase, day: string): Promise
       if (cycle.locked === 1) await db.runAsync('UPDATE daily_cycles SET locked = 0, locked_at = NULL WHERE day = ?', day);
       return;
     }
-    const result = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
-    moved = result.changes;
+    const regular = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
+    const eventTasks = await db.runAsync(\`UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NOT NULL AND day < ? AND EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id AND date(e.date, '-' || tasks.event_lead_days || ' days') <= ?)\`, day, day, day);
+    moved = regular.changes + eventTasks.changes;
     await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ? WHERE day = ?', moved, day);
   });
   return moved;
