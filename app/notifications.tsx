@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { DEFAULT_NOTIFICATIONS, getNotificationPreferences, NotificationPreferences, saveNotificationPreferences, getSetting, setSetting } from '../src/settings';
 import { cancelNotification, scheduleDailyRoutineNotification } from '../src/notifications';
+import { TimeWheelPicker } from '../src/components/TimeWheelPicker';
 
 export default function NotificationsScreen() {
  const db=useSQLiteContext();const router=useRouter();const [prefs,setPrefs]=useState<NotificationPreferences>(DEFAULT_NOTIFICATIONS);
@@ -32,9 +33,9 @@ export default function NotificationsScreen() {
  <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color="#1D2940"/></Pressable><Text style={styles.title}>Notifications</Text></View>
  <View style={styles.card}><Text style={styles.heading}>Rituels quotidiens</Text><Text style={styles.hint}>Les notifications ouvrent directement le rituel correspondant.</Text>
  <View style={styles.routine}><View style={styles.routineText}><Text style={styles.rowTitle}>Bonjour ☀️</Text><Text style={styles.description}>Lancer ta journée et reporter les tâches en attente.</Text></View><Switch value={bonjour} onValueChange={setBonjour}/></View>
- <Text style={styles.timeLabel}>Heure de Bonjour</Text><TextInput value={morningTime} onChangeText={setMorningTime} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="08:00" style={styles.time}/>
+ <Text style={styles.timeLabel}>Heure de Bonjour</Text><TimeWheelPicker value={morningTime} onChange={setMorningTime} label="Heure de Bonjour" />
  <View style={styles.routine}><View style={styles.routineText}><Text style={styles.rowTitle}>Bonne nuit 🌙</Text><Text style={styles.description}>Faire le bilan et verrouiller la journée.</Text></View><Switch value={night} onValueChange={setNight}/></View>
- <Text style={styles.timeLabel}>Heure de Bonne nuit</Text><TextInput value={nightTime} onChangeText={setNightTime} keyboardType="numbers-and-punctuation" maxLength={5} placeholder="21:30" style={styles.time}/>
+ <Text style={styles.timeLabel}>Heure de Bonne nuit</Text><TimeWheelPicker value={nightTime} onChange={setNightTime} label="Heure de Bonne nuit" />
  <Pressable disabled={saving} onPress={saveRoutine} style={styles.save}><Text style={styles.saveText}>{saving?'Programmation…':'Enregistrer les horaires'}</Text></Pressable></View>
  <View style={[styles.card,{marginTop:15}]}>{rows.map(([key,title,description],i)=><View key={key} style={[styles.row,i>0&&styles.rowBorder]}><View style={{flex:1,paddingRight:12}}><Text style={styles.rowTitle}>{title}</Text><Text style={styles.description}>{description}</Text></View><Switch value={prefs[key]} onValueChange={value=>update(key,value)} trackColor={{false:'#D9DEEA',true:'#B9ADF7'}} thumbColor={prefs[key]?'#6542D8':'#fff'}/></View>)}</View>
  <View style={styles.info}><Ionicons name="information-circle-outline" size={19} color="#8792A8"/><Text style={styles.infoText}>Les horaires sont enregistrés sur cet appareil. Le report des tâches est effectué une seule fois lors du premier Bonjour de chaque jour.</Text></View>
