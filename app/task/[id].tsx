@@ -19,7 +19,11 @@ export default function TaskDetailScreen() {
   const router = useRouter();
   const [title, setTitle] = useState('');
   const [lists, setLists] = useState<TaskList[]>([]);
-  const [listId, setListId] = useState<number | null>(null);\n  const [eventLeadDays, setEventLeadDays] = useState(0);\n  const [eventTitle, setEventTitle] = useState<string | null>(null);\n  const [eventDate, setEventDate] = useState<string | null>(null);\n  const [hasEvent, setHasEvent] = useState(false);
+  const [listId, setListId] = useState<number | null>(null);
+  const [eventLeadDays, setEventLeadDays] = useState(0);
+  const [eventTitle, setEventTitle] = useState<string | null>(null);
+  const [eventDate, setEventDate] = useState<string | null>(null);
+  const [hasEvent, setHasEvent] = useState(false);
   const [reminders, setReminders] = useState<DraftReminder[]>([]);
   const [savedReminders, setSavedReminders] = useState<TaskReminder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +39,11 @@ export default function TaskDetailScreen() {
       if (!active) return;
       setTitle(task.title);
       setLists(availableLists);
-      setListId(task.list_id ?? null);\n      setEventLeadDays(task.event_lead_days ?? 0);\n      setEventTitle(task.event_title ?? null);\n      setEventDate(task.event_date ?? null);\n      setHasEvent(task.event_id !== null);
+      setListId(task.list_id ?? null);
+      setEventLeadDays(task.event_lead_days ?? 0);
+      setEventTitle(task.event_title ?? null);
+      setEventDate(task.event_date ?? null);
+      setHasEvent(task.event_id !== null);
       setSavedReminders(rows);
       setReminders(rows.map(row => ({ key: String(row.id), date: row.datetime.slice(0,10), time: row.datetime.slice(11,16) })));
       setLoading(false);
