@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +7,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
+import { cancelTaskNotifications } from '../../src/notifications';
+import { getTaskReminders } from '../../src/database';
 
 const dateKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -16,6 +19,7 @@ const dateKey = (date = new Date()) => {
 
 export default function HomeScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
@@ -65,6 +69,8 @@ export default function HomeScreen() {
     Alert.alert('Supprimer cette tâche ?', task.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        const reminders = await getTaskReminders(db, task.id);
+        await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
         await deleteTask(db, task.id);
         await refresh();
       }}
@@ -106,7 +112,7 @@ export default function HomeScreen() {
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
                 {item.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
               </Pressable>
-              <Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text>
+              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => router.push(`/task/${item.id}`)}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
                 <Ionicons name="close" size={21} color="#A1A9B8" />
               </Pressable>
