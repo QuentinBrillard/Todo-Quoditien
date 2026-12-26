@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
+import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, setTaskList, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 import { TimeWheelPicker } from '../../src/components/TimeWheelPicker';
 
@@ -18,6 +18,8 @@ export default function TaskDetailScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [title, setTitle] = useState('');
+  const [lists, setLists] = useState<TaskList[]>([]);
+  const [listId, setListId] = useState<number | null>(null);
   const [reminders, setReminders] = useState<DraftReminder[]>([]);
   const [savedReminders, setSavedReminders] = useState<TaskReminder[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,8 +31,11 @@ export default function TaskDetailScreen() {
       const task = await getTaskById(db, taskId);
       if (!task) { Alert.alert('Tâche introuvable', 'Cette tâche n’existe plus.'); router.back(); return; }
       const rows = await getTaskReminders(db, taskId);
+      const availableLists = await getTaskLists(db);
       if (!active) return;
       setTitle(task.title);
+      setLists(availableLists);
+      setListId(task.list_id ?? null);
       setSavedReminders(rows);
       setReminders(rows.map(row => ({ key: String(row.id), date: row.datetime.slice(0,10), time: row.datetime.slice(11,16) })));
       setLoading(false);
@@ -61,6 +66,7 @@ export default function TaskDetailScreen() {
       await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
       await clearTaskReminders(db, taskId);
       await updateTaskTitle(db, taskId, cleanTitle);
+      await setTaskList(db, taskId, listId);
       let permissionMissing = false;
       for (const item of parsed) {
         const date = new Date(`${item.date}T${item.time}:00`);
@@ -120,9 +126,14 @@ export default function TaskDetailScreen() {
             <Text style={styles.sectionTitle}>Associations</Text>
             <View style={styles.associationRow}>
               <Ionicons name="list-outline" size={19} color="#758096" />
-              <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>Aucune liste associée pour le moment</Text></View>
-              <Text style={styles.comingSoon}>À venir</Text>
+              <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || 'Aucune liste associée'}</Text></View>
+              <Pressable onPress={() => router.push('/lists')}><Text style={styles.manageLists}>Gérer</Text></Pressable>
             </View>
+            <View style={styles.listChoices}>
+              <Pressable onPress={() => setListId(null)} style={[styles.listChoice, listId === null && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === null && styles.listChoiceTextSelected]}>Aucune</Text></Pressable>
+              {lists.map(item => <Pressable key={item.id} onPress={() => setListId(item.id)} style={[styles.listChoice, listId === item.id && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === item.id && styles.listChoiceTextSelected]}>{item.name}</Text></Pressable>)}
+            </View>
+            <Pressable onPress={() => router.push('/lists')} style={styles.createListLink}><Ionicons name="add-circle-outline" size={17} color="#596EE8"/><Text style={styles.createListText}>Créer une liste</Text></Pressable>
           </View>
           <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
         </ScrollView>
