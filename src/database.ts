@@ -278,11 +278,15 @@ export async function addTaskReminder(db: SQLiteDatabase, taskId: number, dateti
 }
 
 export async function deleteTask(db: SQLiteDatabase, id: number) {
-  await db.runAsync('DELETE FROM tasks WHERE id = ?', id);
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM task_reminders WHERE task_id = ?', id);
+    await db.runAsync('DELETE FROM tasks WHERE id = ?', id);
+  });
 }
 
 export async function deleteEvent(db: SQLiteDatabase, id: number) {
   await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM task_reminders WHERE task_id IN (SELECT id FROM tasks WHERE event_id = ?)', id);
     await db.runAsync('DELETE FROM tasks WHERE event_id = ?', id);
     await db.runAsync('DELETE FROM calendar_events WHERE id = ?', id);
   });
