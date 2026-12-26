@@ -86,7 +86,7 @@ export default function HomeScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><ProfileButton /></View>
+          <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><View style={{flexDirection:"row",alignItems:"center",gap:10}}><Pressable onPress={() => router.push("/lists")} style={styles.listsButton}><Ionicons name="list-outline" size={19} color="#596EE8"/></Pressable><ProfileButton /></View></View>
           <View style={styles.mantra}>
             <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
             <Text style={styles.mantraText}>{dailyMantra}</Text>
@@ -146,6 +146,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
   header: { paddingTop: 16, paddingBottom: 22 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  listsButton: { width: 40, height: 40, borderRadius: 14, backgroundColor: '#EEE9FF', alignItems: 'center', justifyContent: 'center' },
   date: { flex: 1, color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, textTransform: 'capitalize' },
   mantra: { borderLeftWidth: 3, borderLeftColor: '#596EE8', paddingLeft: 13, marginTop: 14, marginBottom: 2 },
   mantraLabel: { color: '#596EE8', fontSize: 11, letterSpacing: 1.1, fontWeight: '800', marginBottom: 5 },
