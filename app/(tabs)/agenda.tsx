@@ -195,12 +195,36 @@ export default function AgendaScreen() {
               </View>
               {tasks.map(task => (
                 <View key={task.id} style={styles.taskRow}>
-                  <Pressable onPress={() => toggleTask(task)} style={[styles.checkbox, task.done && styles.checkboxDone]}>
+                  <Pressable
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: task.done }}
+                    accessibilityLabel={task.done ? "Marquer comme à faire" : "Marquer comme terminée"}
+                    onPress={() => toggleTask(task)}
+                    style={[styles.checkbox, task.done && styles.checkboxDone]}
+                  >
                     {task.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                   </Pressable>
-                  <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}`)}><Pressable style={{ flex: 1, minHeight: 34, justifyContent: "center" }} onPress={() => router.push(`/task/${task.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${task.title}`}><Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text></Pressable></Pressable>
-                  <Pressable onPress={async () => { const reminders = await getTaskReminders(db, task.id); await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id)); await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
-                    <Ionicons name="close" size={18} color="#A1A9B8" />
+                  <Pressable
+                    style={styles.taskTitleButton}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Modifier ${task.title}`}
+                    onPress={() => router.push(`/task/${task.id}`)}
+                  >
+                    <Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Supprimer ${task.title}`}
+                    onPress={async () => {
+                      const reminders = await getTaskReminders(db, task.id);
+                      await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
+                      await deleteTask(db, task.id);
+                      await refresh();
+                    }}
+                    hitSlop={8}
+                    style={styles.deleteTaskButton}
+                  >
+                    <Ionicons name="trash-outline" size={17} color="#929BAD" />
                   </Pressable>
                 </View>
               ))}
@@ -285,11 +309,13 @@ const styles = StyleSheet.create({
   taskHeader: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
   taskSection: { color: '#758096', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.7 },
   taskCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
-  taskRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: '#F1F3F7' },
-  checkbox: { width: 21, height: 21, borderRadius: 7, borderWidth: 1.7, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center' },
+  taskRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#F8F9FC', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10, marginTop: 6 },
+  checkbox: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.7, borderColor: '#CBD2DF', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   checkboxDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
-  taskText: { flex: 1, color: '#1D2940', fontSize: 13, fontWeight: '600' },
+  taskTitleButton: { flex: 1, minWidth: 0, minHeight: 38, justifyContent: 'center' },
+  taskText: { color: '#1D2940', fontSize: 14, lineHeight: 19, fontWeight: '600' },
   taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
+  deleteTaskButton: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#EEF0F5', alignItems: 'center', justifyContent: 'center' },
   taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
   taskInput: { flex: 1, minWidth: 0, color: '#1D2940', fontSize: 12, paddingVertical: 9 },
   taskAddButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
