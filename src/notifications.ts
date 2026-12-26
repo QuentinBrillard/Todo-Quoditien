@@ -1,6 +1,10 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+});
+
 export async function scheduleTaskNotification(title: string, date: Date): Promise<string | null> {
   if (date.getTime() <= Date.now()) return null;
   const current = await Notifications.getPermissionsAsync();
@@ -13,7 +17,7 @@ export async function scheduleTaskNotification(title: string, date: Date): Promi
   }
   return Notifications.scheduleNotificationAsync({
     content: { title: 'Rappel de tâche', body: title, sound: true, data: { type: 'task-reminder' } },
-    trigger: date,
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
   });
 }
 
