@@ -380,7 +380,7 @@ export async function openBonjourCycle(db: SQLiteDatabase, day: string): Promise
       return;
     }
     const regular = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
-    const eventTasks = await db.runAsync(\`UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NOT NULL AND day < ? AND EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id AND date(e.date, '-' || tasks.event_lead_days || ' days') <= ?)\`, day, day, day);
+    const eventTasks = await db.runAsync(`UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NOT NULL AND day < ? AND EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id AND date(e.date, '-' || tasks.event_lead_days || ' days') <= ?)`, day, day, day);
     moved = regular.changes + eventTasks.changes;
     await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ? WHERE day = ?', moved, day);
   });
