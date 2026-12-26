@@ -22,6 +22,7 @@ export default function HomeScreen() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
+  const [locked, setLocked] = useState(false);
   const [today, setToday] = useState(dateKey());
 
   const headingDate = useMemo(() => new Intl.DateTimeFormat('fr-FR', {
@@ -35,6 +36,7 @@ export default function HomeScreen() {
     setToday(currentDay);
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
+    setLocked(cycle.locked);
     const rows = await getTasksForToday(db, currentDay);
     setTasks(rows);
     setLoading(false);
@@ -53,7 +55,7 @@ export default function HomeScreen() {
 
   async function onAdd() {
     const title = newTask.trim();
-    if (!title) return;
+    if (!title || locked) return;
     await addTask(db, title, today);
     setNewTask('');
     Keyboard.dismiss();
@@ -61,11 +63,13 @@ export default function HomeScreen() {
   }
 
   async function onToggle(task: Task) {
+    if (locked) return;
     await setTaskDone(db, task.id, !task.done);
     await refresh();
   }
 
   function confirmDelete(task: Task) {
+    if (locked) return;
     Alert.alert('Supprimer cette tâche ?', task.title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
@@ -121,7 +125,8 @@ export default function HomeScreen() {
         />
 
         <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#596EE8"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
-        <View style={styles.addBar}>
+        {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#18865D"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
+        <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
           <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
             placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={onAdd}
             maxLength={180} style={styles.input} accessibilityLabel="Nouvelle tâche" />
@@ -163,6 +168,8 @@ const styles = StyleSheet.create({
   taskTitle: { color: '#1D2940', fontSize: 15, fontWeight: '600' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
+  lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
+  lockNoticeText: { color: '#246B4C', fontSize: 11, fontWeight: '700' },
   nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 9, marginTop: 5 },
   nightText: { color: '#596EE8', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
