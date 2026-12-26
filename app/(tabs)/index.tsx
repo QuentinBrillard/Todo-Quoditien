@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
   lockNoticeText: { color: '#246B4C', fontSize: 11, fontWeight: '700' },
-  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#C94B59', borderRadius: 12, paddingVertical: 10, marginTop: 8, marginBottom: 2 },
+  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#596EE8', borderRadius: 12, paddingVertical: 10, marginTop: 8, marginBottom: 2 },
   nightText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
