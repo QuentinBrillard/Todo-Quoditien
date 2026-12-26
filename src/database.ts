@@ -44,6 +44,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     );
     CREATE INDEX IF NOT EXISTS task_reminders_task_idx ON task_reminders(task_id);
     CREATE TABLE IF NOT EXISTS app_settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS daily_cycles (day TEXT PRIMARY KEY NOT NULL, greeted INTEGER NOT NULL DEFAULT 0, locked INTEGER NOT NULL DEFAULT 0, rollover_count INTEGER NOT NULL DEFAULT 0, locked_at TEXT);
     CREATE TABLE IF NOT EXISTS calendar_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       title TEXT NOT NULL,
@@ -198,6 +199,7 @@ export async function rolloverOpenTasks(db: SQLiteDatabase, today: string) {
 }
 
 export async function addTask(db: SQLiteDatabase, title: string, day: string) {
+  await assertDayEditable(db, day);
   await db.runAsync(
     'INSERT INTO tasks (title, day, done, created_at) VALUES (?, ?, 0, ?)',
     title, day, new Date().toISOString()
@@ -229,6 +231,7 @@ export async function addEvent(db: SQLiteDatabase, title: string, date: string, 
 }
 
 export async function addTaskToEvent(db: SQLiteDatabase, title: string, eventId: number, day: string) {
+  await assertDayEditable(db, day);
   await db.runAsync(
     'INSERT INTO tasks (title, day, done, created_at, event_id) VALUES (?, ?, 0, ?, ?)',
     title, day, new Date().toISOString(), eventId
@@ -236,6 +239,8 @@ export async function addTaskToEvent(db: SQLiteDatabase, title: string, eventId:
 }
 
 export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean) {
+  const task = await getTaskById(db, id);
+  if (task) await assertDayEditable(db, task.day);
   await db.runAsync(
     'UPDATE tasks SET done = ?, completed_at = ? WHERE id = ?',
     done ? 1 : 0, done ? new Date().toISOString() : null, id
@@ -252,6 +257,8 @@ export async function getTaskReminders(db: SQLiteDatabase, taskId: number): Prom
 }
 
 export async function updateTaskTitle(db: SQLiteDatabase, id: number, title: string) {
+  const task = await getTaskById(db, id);
+  if (task) await assertDayEditable(db, task.day);
   await db.runAsync('UPDATE tasks SET title = ? WHERE id = ?', title.trim(), id);
 }
 
@@ -264,6 +271,8 @@ export async function addTaskReminder(db: SQLiteDatabase, taskId: number, dateti
 }
 
 export async function deleteTask(db: SQLiteDatabase, id: number) {
+  const task = await getTaskById(db, id);
+  if (task) await assertDayEditable(db, task.day);
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM task_reminders WHERE task_id = ?', id);
     await db.runAsync('DELETE FROM tasks WHERE id = ?', id);
@@ -276,4 +285,48 @@ export async function deleteEvent(db: SQLiteDatabase, id: number) {
     await db.runAsync('DELETE FROM tasks WHERE event_id = ?', id);
     await db.runAsync('DELETE FROM calendar_events WHERE id = ?', id);
   });
+}
+
+
+export type DailyCycle = { day: string; greeted: boolean; locked: boolean; rollover_count: number; locked_at: string | null };
+
+export async function getDailyCycle(db: SQLiteDatabase, day: string): Promise<DailyCycle> {
+  await db.runAsync('INSERT OR IGNORE INTO daily_cycles (day) VALUES (?)', day);
+  const row = await db.getFirstAsync<any>('SELECT day, greeted, locked, rollover_count, locked_at FROM daily_cycles WHERE day = ?', day);
+  return { ...row, greeted: row.greeted === 1, locked: row.locked === 1 };
+}
+
+export async function openBonjourCycle(db: SQLiteDatabase, day: string): Promise<number> {
+  let moved = 0;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('INSERT OR IGNORE INTO daily_cycles (day) VALUES (?)', day);
+    const cycle = await db.getFirstAsync<{ greeted: number }>('SELECT greeted FROM daily_cycles WHERE day = ?', day);
+    if (cycle?.greeted === 1) return;
+    const result = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
+    moved = result.changes;
+    await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ? WHERE day = ?', moved, day);
+  });
+  return moved;
+}
+
+export async function lockDailyCycle(db: SQLiteDatabase, day: string) {
+  await db.runAsync('INSERT OR IGNORE INTO daily_cycles (day) VALUES (?)', day);
+  await db.runAsync('UPDATE daily_cycles SET locked = 1, locked_at = ? WHERE day = ?', new Date().toISOString(), day);
+}
+
+export async function getTasksForDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? ORDER BY done ASC, id ASC', day);
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
+export async function getEventsForDay(db: SQLiteDatabase, day: string): Promise<CalendarEvent[]> {
+  return db.getAllAsync<CalendarEvent>(
+    'SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY start_time, title',
+    day, day
+  );
+}
+
+async function assertDayEditable(db: SQLiteDatabase, day: string) {
+  const row = await db.getFirstAsync<{ locked: number }>('SELECT locked FROM daily_cycles WHERE day = ?', day);
+  if (row?.locked === 1) throw new Error('Cette journée est clôturée. Les tâches seront de nouveau modifiables après Bonjour demain.');
 }
