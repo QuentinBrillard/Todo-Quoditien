@@ -45,7 +45,6 @@ export default function HomeScreen() {
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   useEffect(() => {
-    refresh();
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') refresh();
     });
