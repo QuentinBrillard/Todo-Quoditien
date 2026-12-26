@@ -5,6 +5,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getTasksForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
+import { useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
@@ -19,6 +20,7 @@ const dateKey = (date = new Date()) => {
 
 export default function HomeScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState('');
@@ -112,7 +114,7 @@ export default function HomeScreen() {
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
                 {item.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
               </Pressable>
-              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => router.push(`/task/${item.id}`)}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable>
+              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => router.push(`/task/${item.id}`)}><Pressable style={styles.taskTitlePressable} onPress={() => router.push(`/task/${item.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable></Pressable>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
                 <Ionicons name="close" size={21} color="#A1A9B8" />
               </Pressable>
@@ -158,7 +160,8 @@ const styles = StyleSheet.create({
   taskDone: { backgroundColor: '#FCFDFC' },
   check: { width: 27, height: 27, borderRadius: 9, borderWidth: 2, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   checkDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
-  taskTitle: { flex: 1, color: '#1D2940', fontSize: 15, fontWeight: '600' },
+  taskTitlePressable: { flex: 1, minHeight: 36, justifyContent: 'center' },
+  taskTitle: { color: '#1D2940', fontSize: 15, fontWeight: '600' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
