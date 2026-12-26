@@ -121,7 +121,7 @@ export default function SpacesTabScreen() {
 
         {visibleLists.length === 0 ? (
           <View style={s.empty}>
-            <View style={s.emptyIcon}><Ionicons name={search ? 'search-outline' : 'layers-outline'} size={25} color="#596EE8" /></View>
+            <View style={s.emptyIcon}><Ionicons name={search ? 'search-outline' : 'layers-outline'} size={25} color="#6559E8" /></View>
             <Text style={s.emptyTitle}>{search ? 'Aucun résultat' : 'Aucun espace pour le moment'}</Text>
             <Text style={s.emptyText}>{search ? 'Essaie avec un autre nom.' : 'Crée ton premier espace avec le bouton +.'}</Text>
           </View>
@@ -155,7 +155,7 @@ export default function SpacesTabScreen() {
                   </View>
                 ))}
                 <Pressable onPress={() => router.push('/(tabs)')} style={s.addTaskLink}>
-                  <Ionicons name="add-circle-outline" size={17} color="#596EE8" />
+                  <Ionicons name="add-circle-outline" size={17} color="#6559E8" />
                   <Text style={s.addTaskText}>Ajouter une tâche dans Aujourd’hui, puis l’associer ici</Text>
                 </Pressable>
               </View>
@@ -182,55 +182,55 @@ export default function SpacesTabScreen() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4F6FA' },
+  safe: { flex: 1, backgroundColor: '#F7F7FC' },
   container: { padding: 20, paddingBottom: 30, flexGrow: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, marginBottom: 22 },
   heading: { flex: 1 },
-  title: { fontSize: 30, fontWeight: '800', color: '#1D2940' },
+  title: { fontSize: 30, fontWeight: '800', color: '#202B45' },
   subtitle: { fontSize: 13, color: '#758096', marginTop: 5 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  addButton: { width: 43, height: 43, borderRadius: 15, backgroundColor: '#596EE8', alignItems: 'center', justifyContent: 'center' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 14, paddingHorizontal: 13, height: 48 },
-  searchInput: { flex: 1, color: '#1D2940', fontSize: 14, paddingVertical: 0 },
+  addButton: { width: 43, height: 43, borderRadius: 15, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
+  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 14, paddingHorizontal: 13, height: 48 },
+  searchInput: { flex: 1, color: '#202B45', fontSize: 14, paddingVertical: 0 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 25, marginBottom: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#1D2940' },
-  count: { color: '#596EE8', backgroundColor: '#EEF0FF', overflow: 'hidden', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '800' },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#202B45' },
+  count: { color: '#6559E8', backgroundColor: '#F0EEFF', overflow: 'hidden', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '800' },
   empty: { alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 17, padding: 26 },
-  emptyIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#EEF0FF', alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { color: '#1D2940', fontSize: 14, fontWeight: '800', marginTop: 12 },
+  emptyIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#F0EEFF', alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { color: '#202B45', fontSize: 14, fontWeight: '800', marginTop: 12 },
   emptyText: { color: '#929BAD', fontSize: 12, marginTop: 5, textAlign: 'center' },
   spaceWrap: { marginBottom: 9 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 10 },
-  cardSelected: { borderColor: '#596EE8' },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 16, padding: 10 },
+  cardSelected: { borderColor: '#6559E8' },
   spaceMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
   spaceIcon: { width: 43, height: 43, borderRadius: 13, backgroundColor: '#4C68B5', alignItems: 'center', justifyContent: 'center' },
   spaceInfo: { flex: 1, minWidth: 0 },
-  spaceName: { color: '#1D2940', fontSize: 14, fontWeight: '800' },
+  spaceName: { color: '#202B45', fontSize: 14, fontWeight: '800' },
   spaceMeta: { color: '#929BAD', fontSize: 11, marginTop: 4 },
   taskCount: { minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 8, backgroundColor: '#F0F2F8', alignItems: 'center', justifyContent: 'center' },
   taskCountText: { color: '#48536A', fontSize: 12, fontWeight: '800' },
   action: { width: 30, height: 38, alignItems: 'center', justifyContent: 'center' },
   deleteAction: { width: 27, height: 38, alignItems: 'center', justifyContent: 'center' },
-  taskPanel: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 14, padding: 13, marginTop: 5 },
+  taskPanel: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 14, padding: 13, marginTop: 5 },
   noTasks: { color: '#929BAD', fontSize: 12, padding: 7 },
   taskRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F0F2F6' },
   check: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.5, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center' },
-  checkDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
+  checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskTitle: { flex: 1 },
-  taskText: { color: '#1D2940', fontSize: 13, fontWeight: '600' },
+  taskText: { color: '#202B45', fontSize: 13, fontWeight: '600' },
   taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   taskDate: { color: '#929BAD', fontSize: 10, marginTop: 3 },
   addTaskLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  addTaskText: { color: '#596EE8', fontSize: 11, fontWeight: '700' },
+  addTaskText: { color: '#6559E8', fontSize: 11, fontWeight: '700' },
   note: { color: '#929BAD', fontSize: 11, lineHeight: 17, marginTop: 18 },
   overlay: { flex: 1, backgroundColor: 'rgba(20,30,50,.4)', justifyContent: 'center', padding: 22 },
   dialog: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18 },
-  dialogTitle: { color: '#1D2940', fontSize: 17, fontWeight: '800', marginBottom: 14 },
-  input: { backgroundColor: '#F7F8FB', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, color: '#1D2940', fontSize: 14 },
+  dialogTitle: { color: '#202B45', fontSize: 17, fontWeight: '800', marginBottom: 14 },
+  input: { backgroundColor: '#F7F8FB', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, color: '#202B45', fontSize: 14 },
   dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 16 },
   cancel: { padding: 12 },
   cancelText: { color: '#758096', fontWeight: '700' },
-  confirm: { backgroundColor: '#596EE8', paddingHorizontal: 15, paddingVertical: 12, borderRadius: 11 },
+  confirm: { backgroundColor: '#6559E8', paddingHorizontal: 15, paddingVertical: 12, borderRadius: 11 },
   confirmText: { color: '#FFFFFF', fontWeight: '800' },
   disabled: { opacity: 0.45 },
 });
