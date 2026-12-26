@@ -111,6 +111,15 @@ export default function TaskDetailScreen() {
           ))}
           <Pressable onPress={addReminder} style={styles.addReminder}><Ionicons name="add-circle-outline" size={19} color="#596EE8" /><Text style={styles.addReminderText}>Ajouter un rappel</Text></Pressable>
           <Text style={styles.note}>Les rappels sont indépendants de l’échéance d’un événement. Une tâche peut aussi exister sans liste ni événement.</Text>
+          <View style={styles.associations}>
+            <Text style={styles.sectionTitle}>Associations</Text>
+            <View style={styles.associationRow}>
+              <Ionicons name="list-outline" size={19} color="#758096" />
+              <View style={styles.associationText}><Text style={styles.associationTitle}>Liste</Text><Text style={styles.hint}>Aucune liste associée pour le moment</Text></View>
+              <Text style={styles.comingSoon}>À venir</Text>
+            </View>
+            {savedReminders.length >= 0 ? null : null}
+          </View>
           <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
