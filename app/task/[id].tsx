@@ -74,7 +74,8 @@ export default function TaskDetailScreen() {
       await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
       await clearTaskReminders(db, taskId);
       await updateTaskTitle(db, taskId, cleanTitle);
-      await setTaskList(db, taskId, listId);\n      if (hasEvent) await setTaskEventLeadDays(db, taskId, eventLeadDays);
+      await setTaskList(db, taskId, listId);
+      if (hasEvent) await setTaskEventLeadDays(db, taskId, eventLeadDays);
       let permissionMissing = false;
       for (const item of parsed) {
         const date = new Date(`${item.date}T${item.time}:00`);
