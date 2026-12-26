@@ -123,11 +123,11 @@ export default function AgendaScreen() {
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} style={styles.monthButton}>
-              <Ionicons name="chevron-back" size={20} color="#1D2940" />
+              <Ionicons name="chevron-back" size={20} color="#202B45" />
             </Pressable>
             <Text style={styles.monthTitle}>{monthTitle(month)}</Text>
             <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} style={styles.monthButton}>
-              <Ionicons name="chevron-forward" size={20} color="#1D2940" />
+              <Ionicons name="chevron-forward" size={20} color="#202B45" />
             </Pressable>
           </View>
           <View style={styles.grid}>
@@ -233,7 +233,7 @@ export default function AgendaScreen() {
                   placeholder="Ajouter une tâche à cet événement…" placeholderTextColor="#A0A8B7"
                   onSubmitEditing={() => createTask(event)} returnKeyType="done" style={styles.taskInput} maxLength={180} />
                 <Pressable accessibilityRole="button" disabled={!!savingTasks[event.id]} onPress={() => createTask(event)} style={[styles.taskAddButton, !!savingTasks[event.id] && { opacity: 0.45 }]}>
-                  <Ionicons name="add" size={19} color="#596EE8" />
+                  <Ionicons name="add" size={19} color="#6559E8" />
                 </Pressable>
               </View>
             </View>
@@ -262,71 +262,71 @@ export default function AgendaScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4F6FA' },
+  safe: { flex: 1, backgroundColor: '#F7F7FC' },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  title: { flex: 1, color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
-  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 15 },
+  title: { flex: 1, color: '#202B45', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
+  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, padding: 15 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F4F6FA', alignItems: 'center', justifyContent: 'center' },
-  monthTitle: { color: '#1D2940', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
+  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F7F7FC', alignItems: 'center', justifyContent: 'center' },
+  monthTitle: { color: '#202B45', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
   dayCell: { width: '14.2857%', height: 48, alignItems: 'center', paddingTop: 2 },
   dayCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  daySelected: { backgroundColor: '#596EE8' },
-  dayToday: { borderWidth: 1.5, borderColor: '#596EE8' },
-  dayText: { color: '#1D2940', fontSize: 13, fontWeight: '600' },
+  daySelected: { backgroundColor: '#6559E8' },
+  dayToday: { borderWidth: 1.5, borderColor: '#6559E8' },
+  dayText: { color: '#202B45', fontSize: 13, fontWeight: '600' },
   dayOutside: { color: '#C4CAD5' },
   daySelectedText: { color: '#fff', fontWeight: '800' },
   dots: { height: 9, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#596EE8' },
+  eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
   eventDotSelected: { backgroundColor: '#fff' },
-  moreDot: { color: '#596EE8', fontSize: 8, fontWeight: '800' },
+  moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
   legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#596EE8' },
-  legendPersonal: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#18865D' },
+  legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6559E8' },
+  legendPersonal: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#27A66F' },
   legendSchool: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E5A33B' },
   legendText: { color: '#758096', fontSize: 10, fontWeight: '600' },
   eventsHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 12, gap: 10 },
-  sectionTitle: { color: '#1D2940', fontSize: 18, fontWeight: '800', textTransform: 'capitalize' },
+  sectionTitle: { color: '#202B45', fontSize: 18, fontWeight: '800', textTransform: 'capitalize' },
   sectionSubtitle: { color: '#929BAD', fontSize: 12, marginTop: 3 },
-  addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#596EE8', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#6559E8', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
   addEventText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 25 },
-  emptyTitle: { color: '#1D2940', fontSize: 16, fontWeight: '700', marginTop: 9 },
+  emptyTitle: { color: '#202B45', fontSize: 16, fontWeight: '700', marginTop: 9 },
   emptyText: { color: '#758096', fontSize: 12, marginTop: 4 },
-  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 17, padding: 15, marginBottom: 11 },
+  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 17, padding: 15, marginBottom: 11 },
   eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   eventMarker: { width: 9, height: 34, borderRadius: 5 },
-  frenchMarker: { backgroundColor: '#596EE8' },
-  personalMarker: { backgroundColor: '#18865D' },
+  frenchMarker: { backgroundColor: '#6559E8' },
+  personalMarker: { backgroundColor: '#27A66F' },
   schoolMarker: { backgroundColor: '#E5A33B' },
-  eventTitle: { color: '#1D2940', fontSize: 15, fontWeight: '800' },
-  eventTime: { color: '#596EE8', fontSize: 12, fontWeight: '700', marginTop: 3 },
+  eventTitle: { color: '#202B45', fontSize: 15, fontWeight: '800' },
+  eventTime: { color: '#6559E8', fontSize: 12, fontWeight: '700', marginTop: 3 },
   eventType: { color: '#929BAD', fontSize: 11, marginTop: 3 },
   taskHeader: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
   taskSection: { color: '#758096', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.7 },
   taskCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
   taskRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#F8F9FC', borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10, marginTop: 6 },
   checkbox: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.7, borderColor: '#CBD2DF', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  checkboxDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
+  checkboxDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskTitleButton: { flex: 1, minWidth: 0, minHeight: 38, justifyContent: 'center' },
-  taskText: { color: '#1D2940', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  taskText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
   taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   deleteTaskButton: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#EEF0F5', alignItems: 'center', justifyContent: 'center' },
-  taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
-  taskInput: { flex: 1, minWidth: 0, color: '#1D2940', fontSize: 12, paddingVertical: 9 },
+  taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
+  taskInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 12, paddingVertical: 9 },
   taskAddButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,30,50,0.35)', justifyContent: 'center', padding: 22 },
   modalCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20 },
-  modalTitle: { color: '#1D2940', fontSize: 19, fontWeight: '800' },
+  modalTitle: { color: '#202B45', fontSize: 19, fontWeight: '800' },
   modalDate: { color: '#758096', fontSize: 12, marginTop: 5, marginBottom: 15, textTransform: 'capitalize' },
-  modalInput: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#1D2940', fontSize: 14 },
+  modalInput: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#202B45', fontSize: 14 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 17 },
   cancelButton: { paddingHorizontal: 14, paddingVertical: 11 },
   cancelText: { color: '#758096', fontSize: 13, fontWeight: '700' },
-  saveButton: { backgroundColor: '#596EE8', borderRadius: 11, paddingHorizontal: 18, paddingVertical: 11 },
+  saveButton: { backgroundColor: '#6559E8', borderRadius: 11, paddingHorizontal: 18, paddingVertical: 11 },
   saveText: { color: '#fff', fontSize: 13, fontWeight: '800' },
 });
