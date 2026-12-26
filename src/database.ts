@@ -280,6 +280,8 @@ export async function deleteTask(db: SQLiteDatabase, id: number) {
 }
 
 export async function deleteEvent(db: SQLiteDatabase, id: number) {
+  const linkedTasks = await db.getAllAsync<{ day: string }>('SELECT day FROM tasks WHERE event_id = ?', id);
+  for (const task of linkedTasks) await assertDayEditable(db, task.day);
   await db.withTransactionAsync(async () => {
     await db.runAsync('DELETE FROM task_reminders WHERE task_id IN (SELECT id FROM tasks WHERE event_id = ?)', id);
     await db.runAsync('DELETE FROM tasks WHERE event_id = ?', id);
