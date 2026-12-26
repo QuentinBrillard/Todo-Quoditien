@@ -16,6 +16,7 @@ const dayTitle = (date: string) => new Intl.DateTimeFormat('fr-FR', { weekday: '
 export default function AgendaScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const router = useRouter();
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(keyFor(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
@@ -200,7 +201,7 @@ export default function AgendaScreen() {
                   <Pressable onPress={() => toggleTask(task)} style={[styles.checkbox, task.done && styles.checkboxDone]}>
                     {task.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
                   </Pressable>
-                  <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}`)}><Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text></Pressable>
+                  <Pressable style={{ flex: 1 }} accessibilityRole="button" onPress={() => router.push(`/task/${task.id}`)}><Pressable style={{ flex: 1, minHeight: 34, justifyContent: "center" }} onPress={() => router.push(`/task/${task.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${task.title}`}><Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text></Pressable></Pressable>
                   <Pressable onPress={async () => { const reminders = await getTaskReminders(db, task.id); await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id)); await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
                     <Ionicons name="close" size={18} color="#A1A9B8" />
                   </Pressable>
