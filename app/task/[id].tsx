@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addTaskReminder, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
+import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskReminders, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 
 type DraftReminder = { key: string; date: string; time: string };
@@ -43,6 +43,8 @@ export default function TaskDetailScreen() {
 
   async function save() {
     const cleanTitle = title.trim();
+    const currentTask = await getTaskById(db, taskId);
+    if (currentTask) { try { await assertDayEditable(db, currentTask.day); } catch { Alert.alert('Journée clôturée', 'Cette tâche sera de nouveau modifiable après le prochain Bonjour.'); return; } }
     if (!cleanTitle) { Alert.alert('Nom manquant', 'Saisis un nom pour cette tâche.'); return; }
     const parsed = reminders.map(item => ({ ...item, date: item.date.trim(), time: item.time.trim() }));
     for (const item of parsed) {
@@ -73,7 +75,9 @@ export default function TaskDetailScreen() {
     } finally { setSaving(false); }
   }
 
-  function remove() {
+  async function remove() {
+    const currentTask = await getTaskById(db, taskId);
+    if (currentTask) { try { await assertDayEditable(db, currentTask.day); } catch { Alert.alert('Journée clôturée', 'Cette tâche ne peut plus être supprimée avant le prochain Bonjour.'); return; } }
     Alert.alert('Supprimer cette tâche ?', title, [
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
