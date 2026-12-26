@@ -10,6 +10,13 @@ export type Task = {
   event_id: number | null;
 };
 
+export type TaskReminder = {
+  id: number;
+  task_id: number;
+  trigger_at: string;
+  notification_id: string | null;
+};
+
 export type TaskReminder = { id: number; task_id: number; datetime: string; notification_id: string | null };
 
 export type CalendarEvent = {
@@ -35,6 +42,13 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       completed_at TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
+    CREATE TABLE IF NOT EXISTS task_reminders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      trigger_at TEXT NOT NULL,
+      notification_id TEXT
+    );
+    CREATE INDEX IF NOT EXISTS task_reminders_task_idx ON task_reminders(task_id);
     CREATE TABLE IF NOT EXISTS task_reminders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
@@ -272,4 +286,35 @@ export async function deleteEvent(db: SQLiteDatabase, id: number) {
     await db.runAsync('DELETE FROM tasks WHERE event_id = ?', id);
     await db.runAsync('DELETE FROM calendar_events WHERE id = ?', id);
   });
+}
+
+
+export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
+  const row = await db.getFirstAsync<any>(
+    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE id = ?',
+    id
+  );
+  return row ? { ...row, done: row.done === 1 } : null;
+}
+
+export async function updateTaskTitle(db: SQLiteDatabase, id: number, title: string) {
+  await db.runAsync('UPDATE tasks SET title = ? WHERE id = ?', title, id);
+}
+
+export async function getTaskReminders(db: SQLiteDatabase, taskId: number): Promise<TaskReminder[]> {
+  return db.getAllAsync<TaskReminder>(
+    'SELECT id, task_id, trigger_at, notification_id FROM task_reminders WHERE task_id = ? ORDER BY trigger_at ASC',
+    taskId
+  );
+}
+
+export async function addTaskReminder(db: SQLiteDatabase, taskId: number, triggerAt: string, notificationId: string | null) {
+  await db.runAsync(
+    'INSERT INTO task_reminders (task_id, trigger_at, notification_id) VALUES (?, ?, ?)',
+    taskId, triggerAt, notificationId
+  );
+}
+
+export async function deleteTaskReminder(db: SQLiteDatabase, reminderId: number) {
+  await db.runAsync('DELETE FROM task_reminders WHERE id = ?', reminderId);
 }
