@@ -7,6 +7,17 @@ export type Task = {
   done: boolean;
   created_at: string;
   completed_at: string | null;
+  event_id: number | null;
+};
+
+export type CalendarEvent = {
+  id: number;
+  title: string;
+  date: string;
+  source: 'french' | 'personal';
+  category: 'holiday' | 'traditional' | 'personal';
+  start_time: string | null;
+  end_time: string | null;
 };
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -21,25 +32,167 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       completed_at TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
+    CREATE TABLE IF NOT EXISTS calendar_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      date TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'personal',
+      category TEXT NOT NULL DEFAULT 'personal',
+      event_key TEXT,
+      start_time TEXT,
+      end_time TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS calendar_events_date_idx ON calendar_events(date);
+    CREATE UNIQUE INDEX IF NOT EXISTS calendar_events_event_key_idx ON calendar_events(event_key) WHERE event_key IS NOT NULL;
   `);
+
+  const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!columns.some(column => column.name === 'event_id')) {
+    await db.execAsync('ALTER TABLE tasks ADD COLUMN event_id INTEGER');
+  }
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_event_idx ON tasks(event_id)');
+  const year = new Date().getFullYear();
+  for (let y = year - 1; y <= year + 5; y += 1) await ensureFrenchEventsForYear(db, y);
+}
+
+const dateKey = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+function addDays(date: Date, days: number) {
+  const result = new Date(date);
+  result.setDate(result.getDate() + days);
+  return result;
+}
+
+function easterSunday(year: number): Date {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(year, month - 1, day);
+}
+
+function nthWeekday(year: number, month: number, weekday: number, nth: number) {
+  const first = new Date(year, month, 1);
+  return addDays(first, (weekday - first.getDay() + 7) % 7 + (nth - 1) * 7);
+}
+
+function lastSundayOfMay(year: number) {
+  const last = new Date(year, 5, 0);
+  return addDays(last, -last.getDay());
+}
+
+function frenchEvents(year: number) {
+  const easter = easterSunday(year);
+  const mothersDay = lastSundayOfMay(year);
+  if (mothersDay.getTime() === addDays(easter, 49).getTime()) {
+    mothersDay.setDate(mothersDay.getDate() + 7);
+  }
+  const fixed: Array<[string, number, number, 'holiday' | 'traditional']> = [
+    ['Jour de l’An', 0, 1, 'holiday'],
+    ['Épiphanie', 0, 6, 'traditional'],
+    ['Chandeleur', 1, 2, 'traditional'],
+    ['Saint-Valentin', 1, 14, 'traditional'],
+    ['Fête des grands-mères', 2, 0, 'traditional'],
+    ['Fête du Travail', 4, 1, 'holiday'],
+    ['Victoire de 1945', 4, 8, 'holiday'],
+    ['Fête de la Musique', 5, 21, 'traditional'],
+    ['Fête nationale', 6, 14, 'holiday'],
+    ['Assomption', 7, 15, 'holiday'],
+    ['Halloween', 9, 31, 'traditional'],
+    ['Toussaint', 10, 1, 'holiday'],
+    ['Armistice de 1918', 10, 11, 'holiday'],
+    ['Saint-Nicolas', 11, 6, 'traditional'],
+    ['Noël', 11, 25, 'holiday'],
+    ['Réveillon du Nouvel An', 11, 31, 'traditional'],
+  ];
+  const events = fixed
+    .filter(([, month, day]) => day !== 0)
+    .map(([title, month, day, category]) => ({
+      title, date: dateKey(new Date(year, month as number, day as number)), category,
+    }));
+  events.push(
+    { title: 'Fête des grands-mères', date: dateKey(nthWeekday(year, 2, 0, 1)), category: 'traditional' },
+    { title: 'Mardi gras', date: dateKey(addDays(easter, -47)), category: 'traditional' },
+    { title: 'Pâques', date: dateKey(easter), category: 'traditional' },
+    { title: 'Lundi de Pâques', date: dateKey(addDays(easter, 1)), category: 'holiday' },
+    { title: 'Ascension', date: dateKey(addDays(easter, 39)), category: 'holiday' },
+    { title: 'Dimanche de Pentecôte', date: dateKey(addDays(easter, 49)), category: 'traditional' },
+    { title: 'Lundi de Pentecôte', date: dateKey(addDays(easter, 50)), category: 'holiday' },
+    { title: 'Fête des mères', date: dateKey(mothersDay), category: 'traditional' },
+    { title: 'Fête des pères', date: dateKey(nthWeekday(year, 5, 0, 3)), category: 'traditional' },
+    { title: 'Beaujolais nouveau', date: dateKey(nthWeekday(year, 10, 4, 3)), category: 'traditional' },
+  );
+  return events;
+}
+
+export async function ensureFrenchEventsForYear(db: SQLiteDatabase, year: number) {
+  for (const event of frenchEvents(year)) {
+    await db.runAsync(
+      'INSERT OR IGNORE INTO calendar_events (title, date, source, category, event_key, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      event.title, event.date, 'french', event.category, `fr-${year}-${event.title}`, new Date().toISOString()
+    );
+  }
 }
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at FROM tasks WHERE day = ? ORDER BY done ASC, id ASC',
+    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE day = ? AND event_id IS NULL ORDER BY done ASC, id ASC',
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
 export async function rolloverOpenTasks(db: SQLiteDatabase, today: string) {
-  await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND day < ?', today, today);
+  await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', today, today);
 }
 
 export async function addTask(db: SQLiteDatabase, title: string, day: string) {
   await db.runAsync(
     'INSERT INTO tasks (title, day, done, created_at) VALUES (?, ?, 0, ?)',
     title, day, new Date().toISOString()
+  );
+}
+
+export async function getEventsForMonth(db: SQLiteDatabase, year: number, month: number): Promise<CalendarEvent[]> {
+  const start = dateKey(new Date(year, month, 1));
+  const end = dateKey(new Date(year, month + 1, 0));
+  return db.getAllAsync<CalendarEvent>(
+    'SELECT id, title, date, source, category, start_time, end_time FROM calendar_events WHERE date BETWEEN ? AND ? ORDER BY date, start_time, title',
+    start, end
+  );
+}
+
+export async function getTasksForEvent(db: SQLiteDatabase, eventId: number): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>(
+    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE event_id = ? ORDER BY done ASC, id ASC',
+    eventId
+  );
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
+export async function addEvent(db: SQLiteDatabase, title: string, date: string, startTime: string | null = null) {
+  await db.runAsync(
+    'INSERT INTO calendar_events (title, date, source, category, start_time, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    title, date, 'personal', 'personal', startTime, new Date().toISOString()
+  );
+}
+
+export async function addTaskToEvent(db: SQLiteDatabase, title: string, eventId: number, day: string) {
+  await db.runAsync(
+    'INSERT INTO tasks (title, day, done, created_at, event_id) VALUES (?, ?, 0, ?, ?)',
+    title, day, new Date().toISOString(), eventId
   );
 }
 
@@ -52,4 +205,11 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 
 export async function deleteTask(db: SQLiteDatabase, id: number) {
   await db.runAsync('DELETE FROM tasks WHERE id = ?', id);
+}
+
+export async function deleteEvent(db: SQLiteDatabase, id: number) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM tasks WHERE event_id = ?', id);
+    await db.runAsync('DELETE FROM calendar_events WHERE id = ?', id);
+  });
 }

@@ -1,0 +1,270 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, setTaskDone, Task } from '../../src/database';
+
+const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
+const dayTitle = (date: string) => new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${date}T12:00:00`));
+
+export default function AgendaScreen() {
+  const db = useSQLiteContext();
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [selectedDate, setSelectedDate] = useState(keyFor(new Date()));
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [tasksByEvent, setTasksByEvent] = useState<Record<number, Task[]>>({});
+  const [newEventTitle, setNewEventTitle] = useState('');
+  const [newEventTime, setNewEventTime] = useState('');
+  const [newTaskTitles, setNewTaskTitles] = useState<Record<number, string>>({});
+  const [eventModal, setEventModal] = useState(false);
+
+  const refresh = useCallback(async () => {
+    await ensureFrenchEventsForYear(db, month.getFullYear());
+    const rows = await getEventsForMonth(db, month.getFullYear(), month.getMonth());
+    setEvents(rows);
+    const pairs = await Promise.all(rows.map(async event => [event.id, await getTasksForEvent(db, event.id)] as const));
+    setTasksByEvent(Object.fromEntries(pairs));
+  }, [db, month]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const selectedEvents = useMemo(() => events.filter(event => event.date === selectedDate), [events, selectedDate]);
+  const days = useMemo(() => {
+    const first = new Date(month.getFullYear(), month.getMonth(), 1);
+    const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
+    const mondayOffset = (first.getDay() + 6) % 7;
+    const count = Math.ceil((mondayOffset + last.getDate()) / 7) * 7;
+    return Array.from({ length: count }, (_, index) => {
+      const date = new Date(month.getFullYear(), month.getMonth(), index - mondayOffset + 1);
+      return { date, key: keyFor(date), inMonth: date.getMonth() === month.getMonth() };
+    });
+  }, [month]);
+
+  async function createEvent() {
+    const title = newEventTitle.trim();
+    if (!title) return;
+    const time = newEventTime.trim();
+    if (time && !/^([01]?[0-9]|2[0-3]):[0-5][0-9]$/.test(time)) {
+      Alert.alert('Heure invalide', 'Saisis une heure au format 9:30 ou 14:00.');
+      return;
+    }
+    await addEvent(db, title, selectedDate, time || null);
+    setNewEventTitle('');
+    setNewEventTime('');
+    setEventModal(false);
+    Keyboard.dismiss();
+    await refresh();
+  }
+
+  async function createTask(event: CalendarEvent) {
+    const title = (newTaskTitles[event.id] || '').trim();
+    if (!title) return;
+    await addTaskToEvent(db, title, event.id, event.date);
+    setNewTaskTitles(current => ({ ...current, [event.id]: '' }));
+    await refresh();
+  }
+
+  async function toggleTask(task: Task) {
+    await setTaskDone(db, task.id, !task.done);
+    await refresh();
+  }
+
+  function removeEvent(event: CalendarEvent) {
+    if (event.source !== 'personal') return;
+    Alert.alert('Supprimer cet événement ?', event.title, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => {
+        await deleteEvent(db, event.id);
+        await refresh();
+      }}
+    ]);
+  }
+
+  const weekDays = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title}>Agenda</Text>
+        <View style={styles.calendarCard}>
+          <View style={styles.monthHeader}>
+            <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() - 1, 1))} style={styles.monthButton}>
+              <Ionicons name="chevron-back" size={20} color="#1D2940" />
+            </Pressable>
+            <Text style={styles.monthTitle}>{monthTitle(month)}</Text>
+            <Pressable onPress={() => setMonth(current => new Date(current.getFullYear(), current.getMonth() + 1, 1))} style={styles.monthButton}>
+              <Ionicons name="chevron-forward" size={20} color="#1D2940" />
+            </Pressable>
+          </View>
+          <View style={styles.grid}>
+            {weekDays.map((day, index) => <Text key={index} style={styles.weekDay}>{day}</Text>)}
+            {days.map(({ date, key, inMonth }) => {
+              const count = events.filter(event => event.date === key).length;
+              const selected = selectedDate === key;
+              const today = key === keyFor(new Date());
+              return (
+                <Pressable key={key} onPress={() => setSelectedDate(key)} style={styles.dayCell}>
+                  <View style={[styles.dayCircle, selected && styles.daySelected, today && !selected && styles.dayToday]}>
+                    <Text style={[styles.dayText, !inMonth && styles.dayOutside, selected && styles.daySelectedText]}>{date.getDate()}</Text>
+                  </View>
+                  <View style={styles.dots}>
+                    {count > 0 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
+                    {count > 1 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
+                    {count > 2 ? <Text style={styles.moreDot}>+</Text> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={styles.legend}>
+            <View style={styles.legendItem}><View style={styles.legendFrench} /><Text style={styles.legendText}>Fêtes françaises</Text></View>
+            <View style={styles.legendItem}><View style={styles.legendPersonal} /><Text style={styles.legendText}>Mes événements</Text></View>
+          </View>
+        </View>
+
+        <View style={styles.eventsHeader}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.sectionTitle}>{dayTitle(selectedDate)}</Text>
+            <Text style={styles.sectionSubtitle}>{selectedEvents.length} événement{selectedEvents.length > 1 ? 's' : ''}</Text>
+          </View>
+          <Pressable onPress={() => setEventModal(true)} style={styles.addEventButton}>
+            <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addEventText}>Événement</Text>
+          </Pressable>
+        </View>
+
+        {selectedEvents.length === 0 ? (
+          <View style={styles.empty}>
+            <Ionicons name="calendar-clear-outline" size={25} color="#8792A8" />
+            <Text style={styles.emptyTitle}>Rien de prévu</Text>
+            <Text style={styles.emptyText}>Ajoute un événement à cette date.</Text>
+          </View>
+        ) : selectedEvents.map(event => {
+          const tasks = tasksByEvent[event.id] || [];
+          const completed = tasks.filter(task => task.done).length;
+          return (
+            <View key={event.id} style={styles.eventCard}>
+              <View style={styles.eventTop}>
+                <View style={[styles.eventMarker, event.source === 'french' ? styles.frenchMarker : styles.personalMarker]} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.eventTitle}>{event.title}</Text>
+                  {event.start_time ? <Text style={styles.eventTime}>{event.start_time}</Text> : null}
+                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : 'Événement personnel'}</Text>
+                </View>
+                {event.source === 'personal' ? (
+                  <Pressable onPress={() => removeEvent(event)} hitSlop={10}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
+                ) : null}
+              </View>
+              <View style={styles.taskHeader}>
+                <Text style={styles.taskSection}>Tâches associées</Text>
+                <Text style={styles.taskCount}>{completed}/{tasks.length}</Text>
+              </View>
+              {tasks.map(task => (
+                <View key={task.id} style={styles.taskRow}>
+                  <Pressable onPress={() => toggleTask(task)} style={[styles.checkbox, task.done && styles.checkboxDone]}>
+                    {task.done ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                  </Pressable>
+                  <Text style={[styles.taskText, task.done && styles.taskDone]}>{task.title}</Text>
+                  <Pressable onPress={async () => { await deleteTask(db, task.id); await refresh(); }} hitSlop={9}>
+                    <Ionicons name="close" size={18} color="#A1A9B8" />
+                  </Pressable>
+                </View>
+              ))}
+              <View style={styles.taskAdd}>
+                <TextInput value={newTaskTitles[event.id] || ''} onChangeText={value => setNewTaskTitles(current => ({ ...current, [event.id]: value }))}
+                  placeholder="Ajouter une tâche à cet événement…" placeholderTextColor="#A0A8B7"
+                  onSubmitEditing={() => createTask(event)} returnKeyType="done" style={styles.taskInput} maxLength={180} />
+                <Pressable onPress={() => createTask(event)} style={styles.taskAddButton}>
+                  <Ionicons name="add" size={19} color="#596EE8" />
+                </Pressable>
+              </View>
+            </View>
+          );
+        })}
+      </ScrollView>
+
+      <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => setEventModal(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Nouvel événement</Text>
+            <Text style={styles.modalDate}>{dayTitle(selectedDate)}</Text>
+            <TextInput value={newEventTitle} onChangeText={setNewEventTitle} placeholder="Nom de l’événement"
+              placeholderTextColor="#A0A8B7" autoFocus maxLength={120} returnKeyType="next" style={styles.modalInput} />
+            <TextInput value={newEventTime} onChangeText={setNewEventTime} placeholder="Heure (facultatif, ex. 14:00)"
+              placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType="done" onSubmitEditing={createEvent} style={[styles.modalInput, { marginTop: 9 }]} />
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => { setEventModal(false); setNewEventTitle(''); setNewEventTime(''); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
+              <Pressable onPress={createEvent} style={styles.saveButton}><Text style={styles.saveText}>Créer</Text></Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#F4F6FA' },
+  container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
+  title: { color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
+  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 15 },
+  monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F4F6FA', alignItems: 'center', justifyContent: 'center' },
+  monthTitle: { color: '#1D2940', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
+  dayCell: { width: '14.2857%', height: 48, alignItems: 'center', paddingTop: 2 },
+  dayCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  daySelected: { backgroundColor: '#596EE8' },
+  dayToday: { borderWidth: 1.5, borderColor: '#596EE8' },
+  dayText: { color: '#1D2940', fontSize: 13, fontWeight: '600' },
+  dayOutside: { color: '#C4CAD5' },
+  daySelectedText: { color: '#fff', fontWeight: '800' },
+  dots: { height: 9, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#596EE8' },
+  eventDotSelected: { backgroundColor: '#fff' },
+  moreDot: { color: '#596EE8', fontSize: 8, fontWeight: '800' },
+  legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#596EE8' },
+  legendPersonal: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#18865D' },
+  legendText: { color: '#758096', fontSize: 10, fontWeight: '600' },
+  eventsHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 12, gap: 10 },
+  sectionTitle: { color: '#1D2940', fontSize: 18, fontWeight: '800', textTransform: 'capitalize' },
+  sectionSubtitle: { color: '#929BAD', fontSize: 12, marginTop: 3 },
+  addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#596EE8', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  addEventText: { color: '#fff', fontSize: 12, fontWeight: '750' },
+  empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 25 },
+  emptyTitle: { color: '#1D2940', fontSize: 16, fontWeight: '750', marginTop: 9 },
+  emptyText: { color: '#758096', fontSize: 12, marginTop: 4 },
+  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 17, padding: 15, marginBottom: 11 },
+  eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eventMarker: { width: 9, height: 34, borderRadius: 5 },
+  frenchMarker: { backgroundColor: '#596EE8' },
+  personalMarker: { backgroundColor: '#18865D' },
+  eventTitle: { color: '#1D2940', fontSize: 15, fontWeight: '800' },
+  eventTime: { color: '#596EE8', fontSize: 12, fontWeight: '700', marginTop: 3 },
+  eventType: { color: '#929BAD', fontSize: 11, marginTop: 3 },
+  taskHeader: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
+  taskSection: { color: '#758096', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.7 },
+  taskCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
+  taskRow: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: '#F1F3F7' },
+  checkbox: { width: 21, height: 21, borderRadius: 7, borderWidth: 1.7, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center' },
+  checkboxDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
+  taskText: { flex: 1, color: '#1D2940', fontSize: 13, fontWeight: '600' },
+  taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
+  taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
+  taskInput: { flex: 1, minWidth: 0, color: '#1D2940', fontSize: 12, paddingVertical: 9 },
+  taskAddButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,30,50,0.35)', justifyContent: 'center', padding: 22 },
+  modalCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20 },
+  modalTitle: { color: '#1D2940', fontSize: 19, fontWeight: '800' },
+  modalDate: { color: '#758096', fontSize: 12, marginTop: 5, marginBottom: 15, textTransform: 'capitalize' },
+  modalInput: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#1D2940', fontSize: 14 },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 17 },
+  cancelButton: { paddingHorizontal: 14, paddingVertical: 11 },
+  cancelText: { color: '#758096', fontSize: 13, fontWeight: '700' },
+  saveButton: { backgroundColor: '#596EE8', borderRadius: 11, paddingHorizontal: 18, paddingVertical: 11 },
+  saveText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+});
