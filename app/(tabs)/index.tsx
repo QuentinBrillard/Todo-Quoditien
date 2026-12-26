@@ -51,8 +51,6 @@ export default function HomeScreen() {
     return () => subscription.remove();
   }, [refresh]);
 
-  const completed = tasks.filter(task => task.done).length;
-  const progress = tasks.length ? completed / tasks.length : 0;
 
   async function onAdd() {
     const title = newTask.trim();
@@ -91,14 +89,9 @@ export default function HomeScreen() {
             <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
             <Text style={styles.mantraText}>{dailyMantra}</Text>
           </View>
-          <View style={styles.progressRow}>
-            <View style={styles.dot} />
-            <Text style={styles.progressText}>{completed} / {tasks.length} tâche{tasks.length > 1 ? 's' : ''} terminée{completed > 1 ? 's' : ''}</Text>
-          </View>
-          <View style={styles.track}><View style={[styles.fill, { width: `${progress * 100}%` }]} /></View>
         </View>
 
-        <FlatList
+        <FlatList/
           data={tasks}
           keyExtractor={item => String(item.id)}
           contentContainerStyle={tasks.length ? styles.list : styles.emptyList}
@@ -142,40 +135,36 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F4F6FA' },
+  safe: { flex: 1, backgroundColor: '#F7F7FC' },
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
-  header: { paddingTop: 16, paddingBottom: 22 },
+  header: { paddingTop: 12, paddingBottom: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  date: { flex: 1, color: '#1D2940', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, textTransform: 'capitalize' },
-  mantra: { borderLeftWidth: 3, borderLeftColor: '#596EE8', paddingLeft: 13, marginTop: 14, marginBottom: 2 },
-  mantraLabel: { color: '#596EE8', fontSize: 11, letterSpacing: 1.1, fontWeight: '800', marginBottom: 5 },
-  mantraText: { color: '#1D2940', fontSize: 15, lineHeight: 22, fontWeight: '500' },
-  progressRow: { flexDirection: 'row', alignItems: 'center', marginTop: 19, gap: 8 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#18865D' },
-  progressText: { color: '#758096', fontSize: 12, fontWeight: '600' },
-  track: { height: 5, borderRadius: 5, backgroundColor: '#E6E9F1', marginTop: 10, overflow: 'hidden' },
-  fill: { height: '100%', backgroundColor: '#18865D', borderRadius: 5 },
-  list: { paddingBottom: 14, gap: 10 },
+  date: { flex: 1, color: '#1D2940', fontSize: 31, lineHeight: 38, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
+  mantra: { backgroundColor: '#F0EEFF', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 18, marginTop: 22, marginBottom: 2, borderWidth: 1, borderColor: '#E8E3FF' },
+  mantraLabel: { color: '#6559D9', fontSize: 13, letterSpacing: 0.1, fontWeight: '800', marginBottom: 8 },
+  mantraText: { color: '#202B45', fontSize: 16, lineHeight: 24, fontWeight: '600' },
+
+  list: { paddingTop: 8, paddingBottom: 14, gap: 12 },
   emptyList: { flexGrow: 1, justifyContent: 'center', paddingBottom: 20 },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 28 },
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: '#1D2940', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
-  task: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, paddingVertical: 13, paddingHorizontal: 14, shadowColor: '#1D2940', shadowOpacity: 0.025, shadowRadius: 8, elevation: 1 },
-  taskDone: { backgroundColor: '#FCFDFC' },
-  check: { width: 27, height: 27, borderRadius: 9, borderWidth: 2, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
-  checkDone: { backgroundColor: '#18865D', borderColor: '#18865D' },
+  task: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, paddingVertical: 15, paddingHorizontal: 16, shadowColor: '#29314B', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
+  check: { width: 29, height: 29, borderRadius: 10, borderWidth: 2, borderColor: '#AEB6C7', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskTitlePressable: { flex: 1, minHeight: 36, justifyContent: 'center' },
-  taskTitle: { color: '#1D2940', fontSize: 15, fontWeight: '600' },
+  taskTitle: { color: '#202B45', fontSize: 16, fontWeight: '700' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
   lockNoticeText: { color: '#246B4C', fontSize: 11, fontWeight: '700' },
-  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#596EE8', borderRadius: 12, paddingVertical: 10, marginTop: 8, marginBottom: 2 },
+  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#6559E8', borderRadius: 16, paddingVertical: 13, marginTop: 10, marginBottom: 2 },
   nightText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
-  addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 16, padding: 7, marginTop: 10, shadowColor: '#1D2940', shadowOpacity: 0.08, shadowRadius: 15, elevation: 4 },
+  addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 8, marginTop: 10, shadowColor: '#29314B', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#1D2940', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
-  addButton: { backgroundColor: '#596EE8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 12, paddingHorizontal: 13, paddingVertical: 11 },
+  addButton: { backgroundColor: '#6559E8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
   addText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   footer: { color: '#929BAD', textAlign: 'center', fontSize: 11, marginTop: 11, marginBottom: 4 }
