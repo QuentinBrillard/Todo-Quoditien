@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Task, addTask, deleteTask, getDailyCycle, getTaskReminders, getTasksForToday, setTaskDone } from '../../src/database';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
@@ -41,6 +41,8 @@ export default function HomeScreen() {
     setTasks(rows);
     setLoading(false);
   }, [db, router]);
+
+  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   useEffect(() => {
     refresh();
@@ -116,7 +118,7 @@ export default function HomeScreen() {
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
                 {item.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
               </Pressable>
-              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => router.push(`/task/${item.id}`)}><Pressable style={styles.taskTitlePressable} onPress={() => router.push(`/task/${item.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable></Pressable>
+              <Pressable style={{ flex: 1 }} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}><Pressable style={styles.taskTitlePressable} onPress={() => router.push(`/task/${item.id}`)} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable></Pressable>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
                 <Ionicons name="close" size={21} color="#A1A9B8" />
               </Pressable>
