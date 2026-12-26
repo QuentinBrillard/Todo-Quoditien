@@ -62,7 +62,7 @@ export default function TaskDetailScreen() {
     if (!cleanTitle) { Alert.alert('Nom manquant', 'Saisis un nom pour cette tâche.'); return; }
     const parsed = reminders.map(item => ({ ...item, date: item.date.trim(), time: item.time.trim() }));
     for (const item of parsed) {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(item.time)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)) {
         Alert.alert('Rappel invalide', 'Utilise une date au format AAAA-MM-JJ et une heure au format HH:MM.'); return;
       }
       if (new Date(`${item.date}T${item.time}:00`).getTime() <= Date.now()) {
