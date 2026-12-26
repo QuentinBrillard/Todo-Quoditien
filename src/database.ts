@@ -263,10 +263,14 @@ export async function updateTaskTitle(db: SQLiteDatabase, id: number, title: str
 }
 
 export async function clearTaskReminders(db: SQLiteDatabase, taskId: number) {
+  const task = await getTaskById(db, taskId);
+  if (task) await assertDayEditable(db, task.day);
   await db.runAsync('DELETE FROM task_reminders WHERE task_id = ?', taskId);
 }
 
 export async function addTaskReminder(db: SQLiteDatabase, taskId: number, datetime: string, notificationId: string | null) {
+  const task = await getTaskById(db, taskId);
+  if (task) await assertDayEditable(db, task.day);
   await db.runAsync('INSERT INTO task_reminders (task_id, datetime, notification_id) VALUES (?, ?, ?)', taskId, datetime, notificationId);
 }
 
@@ -328,7 +332,7 @@ export async function getEventsForDay(db: SQLiteDatabase, day: string): Promise<
   );
 }
 
-async function assertDayEditable(db: SQLiteDatabase, day: string) {
+export async function assertDayEditable(db: SQLiteDatabase, day: string) {
   const row = await db.getFirstAsync<{ locked: number }>('SELECT locked FROM daily_cycles WHERE day = ?', day);
   if (row?.locked === 1) throw new Error('Cette journée est clôturée. Les tâches seront de nouveau modifiables après Bonjour demain.');
 }
