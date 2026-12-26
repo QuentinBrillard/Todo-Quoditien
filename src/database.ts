@@ -340,3 +340,12 @@ export async function assertDayEditable(db: SQLiteDatabase, day: string) {
   const row = await db.getFirstAsync<{ locked: number }>('SELECT locked FROM daily_cycles WHERE day = ?', day);
   if (row?.locked === 1) throw new Error('Cette journée est clôturée. Les tâches seront de nouveau modifiables après Bonjour demain.');
 }
+
+
+export async function getOpenTasksBeforeDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>(
+    'SELECT id, title, day, done, created_at, completed_at, event_id FROM tasks WHERE done = 0 AND event_id IS NULL AND day < ? ORDER BY day ASC, id ASC',
+    day
+  );
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
