@@ -306,8 +306,12 @@ export async function openBonjourCycle(db: SQLiteDatabase, day: string): Promise
   let moved = 0;
   await db.withTransactionAsync(async () => {
     await db.runAsync('INSERT OR IGNORE INTO daily_cycles (day) VALUES (?)', day);
-    const cycle = await db.getFirstAsync<{ greeted: number }>('SELECT greeted FROM daily_cycles WHERE day = ?', day);
-    if (cycle?.greeted === 1) return;
+    const cycle = await db.getFirstAsync<{ greeted: number; locked: number; rollover_count: number }>('SELECT greeted, locked, rollover_count FROM daily_cycles WHERE day = ?', day);
+    if (cycle?.greeted === 1) {
+      moved = cycle.rollover_count;
+      if (cycle.locked === 1) await db.runAsync('UPDATE daily_cycles SET locked = 0, locked_at = NULL WHERE day = ?', day);
+      return;
+    }
     const result = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
     moved = result.changes;
     await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ? WHERE day = ?', moved, day);
