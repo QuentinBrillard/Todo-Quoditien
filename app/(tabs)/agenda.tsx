@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
+import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
 import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, Task } from '../../src/database';
 
@@ -111,6 +112,9 @@ export default function AgendaScreen() {
           const reminders = await getTaskReminders(db, task.id);
           await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
         }
+        const eventTasks = await getTasksForEvent(db, event.id);
+        const reminders = (await Promise.all(eventTasks.map(task => getTaskReminders(db, task.id)))).flat();
+        await cancelTaskNotifications(reminders.map(reminder => reminder.notification_id));
         await deleteEvent(db, event.id);
         await refresh();
       }}
