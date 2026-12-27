@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, setTaskEventLeadDays, setTaskList, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 import { TimeWheelPicker } from '../../src/components/TimeWheelPicker';
+import { CalendarDatePicker } from '../../src/components/CalendarDatePicker';
 
 type DraftReminder = { key: string; date: string; time: string };
 const tomorrow = () => { const d = new Date(); d.setDate(d.getDate()+1); return dateKey(d); };
@@ -124,7 +125,7 @@ export default function TaskDetailScreen() {
             <View key={reminder.key} style={styles.reminder}>
               <View style={styles.reminderTop}><Text style={styles.reminderTitle}>Rappel {index+1}</Text><Pressable onPress={() => setReminders(rows => rows.filter(row => row.key !== reminder.key))}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable></View>
               <View style={styles.fields}>
-                <View style={styles.field}><Text style={styles.labelSmall}>Date (AAAA-MM-JJ)</Text><TextInput value={reminder.date} onChangeText={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, date: value } : row))} style={styles.inputSmall} placeholder="2026-12-27" /></View>
+                <View style={styles.field}><CalendarDatePicker label="Date du rappel" value={reminder.date} onChange={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, date: value } : row))} /></View>
                 <View style={styles.field}><Text style={styles.labelSmall}>Heure (HH:MM)</Text><TimeWheelPicker value={reminder.time} onChange={value => setReminders(rows => rows.map(row => row.key === reminder.key ? { ...row, time: value } : row))} label={`Heure du rappel ${index + 1}`} /></View>
               </View>
             </View>
