@@ -8,6 +8,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
+import { getSetting, setSetting } from '../../src/settings';
 
 const dateKey = (date = new Date()) => {
   const y = date.getFullYear();
@@ -24,7 +25,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
   const [today, setToday] = useState(dateKey());
-  const firstLaunchChecked = useRef(false);
+  const firstLaunchInitialization = useRef<Promise<void> | null>(null);
 
   const headingDate = useMemo(() => new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long'
@@ -35,17 +36,18 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     const currentDay = dateKey();
     setToday(currentDay);
-    // Lors de la toute première utilisation, initialiser le cycle sans afficher l’écran Bonjour.
-    // Les jours suivants conservent le rituel Bonjour habituel.
-    if (!firstLaunchChecked.current) {
-      firstLaunchChecked.current = true;
-      const existingCycles = await db.getFirstAsync<{ count: number }>(
-        'SELECT COUNT(*) AS count FROM daily_cycles'
-      );
-      if ((existingCycles?.count ?? 0) === 0) {
-        await openBonjourCycle(db, currentDay);
-      }
+    // Le premier lancement est identifié par un réglage persistant, pas par daily_cycles :
+    // cette table peut déjà contenir des lignes créées par une ancienne version.
+    if (!firstLaunchInitialization.current) {
+      firstLaunchInitialization.current = (async () => {
+        const initialized = await getSetting(db, 'first_home_initialization_done', 'false');
+        if (initialized !== 'true') {
+          await openBonjourCycle(db, currentDay);
+          await setSetting(db, 'first_home_initialization_done', 'true');
+        }
+      })();
     }
+    await firstLaunchInitialization.current;
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
     setLocked(cycle.locked);
