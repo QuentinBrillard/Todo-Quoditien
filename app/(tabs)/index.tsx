@@ -161,12 +161,12 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F7F7FC' },
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
-  header: { paddingTop: 12, paddingBottom: 12 },
+  header: { paddingTop: 4, paddingBottom: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  date: { flex: 1, color: '#202B45', fontSize: 31, lineHeight: 38, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
-  mantra: { backgroundColor: '#F0EEFF', borderRadius: 20, paddingHorizontal: 18, paddingVertical: 18, marginTop: 22, marginBottom: 2, borderWidth: 1, borderColor: '#E8E3FF' },
-  mantraLabel: { color: '#6559D9', fontSize: 13, letterSpacing: 0.1, fontWeight: '800', marginBottom: 8 },
-  mantraText: { color: '#202B45', fontSize: 16, lineHeight: 24, fontWeight: '600' },
+  date: { flex: 1, color: '#202B45', fontSize: 25, lineHeight: 31, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
+  mantra: { backgroundColor: '#F0EEFF', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 0, borderWidth: 1, borderColor: '#E8E3FF' },
+  mantraLabel: { color: '#6559D9', fontSize: 10, letterSpacing: 0.1, fontWeight: '800', marginBottom: 4 },
+  mantraText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
 
   list: { paddingTop: 8, paddingBottom: 24, gap: 12 },
   tasksHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
