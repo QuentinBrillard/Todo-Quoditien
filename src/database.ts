@@ -369,7 +369,7 @@ export async function addTaskListItem(db: SQLiteDatabase, listId: number, title:
 }
 
 export async function setTaskListItemDone(db: SQLiteDatabase, id: number, done: boolean) {
-  await db.runAsync('UPDATE task_list_items SET done = ?, checked_at = ? WHERE id = ?', done ? 1 : 0, done ? new Date().toISOString() : null, id);
+  await db.runAsync('UPDATE task_list_items SET done = ?, checked_at = ? WHERE id = ?', done ? 1 : 0, done ? dateKey(new Date()) : null, id);
 }
 
 export async function deleteTaskListItem(db: SQLiteDatabase, id: number) {
@@ -383,6 +383,7 @@ export async function renameTaskList(db: SQLiteDatabase, id: number, name: strin
 }
 
 export async function deleteTaskList(db: SQLiteDatabase, id: number) {
+  await db.runAsync('DELETE FROM task_list_items WHERE list_id = ?', id);
   await db.runAsync('UPDATE tasks SET list_id = NULL WHERE list_id = ?', id);
   await db.runAsync('DELETE FROM task_lists WHERE id = ?', id);
 }
