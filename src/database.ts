@@ -25,6 +25,8 @@ export type CalendarEvent = {
   start_time: string | null;
   end_time: string | null;
   end_date: string | null;
+  recurrence_frequency: 'none' | 'weekly' | 'monthly' | 'yearly' | null;
+  recurrence_group_id: string | null;
 };
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -94,6 +96,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
   const eventColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
   if (!eventColumns.some(column => column.name === 'end_date')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN end_date TEXT');
+  const eventColumnsAfterRange = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
+  if (!eventColumnsAfterRange.some(column => column.name === 'recurrence_frequency')) await db.execAsync("ALTER TABLE calendar_events ADD COLUMN recurrence_frequency TEXT NOT NULL DEFAULT 'none'");
+  if (!eventColumnsAfterRange.some(column => column.name === 'recurrence_group_id')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN recurrence_group_id TEXT');
   const year = new Date().getFullYear();
   for (let y = year - 1; y <= year + 5; y += 1) await ensureFrenchEventsForYear(db, y);
 }
@@ -236,7 +241,7 @@ export async function getEventsForMonth(db: SQLiteDatabase, year: number, month:
   const start = dateKey(new Date(year, month, 1));
   const end = dateKey(new Date(year, month + 1, 0));
   return db.getAllAsync<CalendarEvent>(
-    'SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY date, start_time, title',
+    'SELECT id, title, date, source, category, start_time, end_time, end_date, recurrence_frequency, recurrence_group_id FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY date, start_time, title',
     end, start
   );
 }
@@ -249,10 +254,56 @@ export async function getTasksForEvent(db: SQLiteDatabase, eventId: number): Pro
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
-export async function addEvent(db: SQLiteDatabase, title: string, date: string, startTime: string | null = null) {
+function shiftDateKey(value: string, days: number) {
+  const date = new Date(value + 'T12:00:00');
+  date.setDate(date.getDate() + days);
+  return dateKey(date);
+}
+
+function nextRecurringDate(value: string, frequency: 'weekly' | 'monthly' | 'yearly') {
+  const date = new Date(value + 'T12:00:00');
+  const day = date.getDate();
+  if (frequency === 'weekly') date.setDate(date.getDate() + 7);
+  if (frequency === 'monthly') {
+    date.setDate(1);
+    date.setMonth(date.getMonth() + 1);
+    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  }
+  if (frequency === 'yearly') {
+    date.setDate(1);
+    date.setFullYear(date.getFullYear() + 1);
+    date.setMonth(new Date(value + 'T12:00:00').getMonth());
+    date.setDate(Math.min(day, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+  }
+  return dateKey(date);
+}
+
+export async function addEvent(db: SQLiteDatabase, title: string, date: string, startTime: string | null = null, endDate: string | null = null, frequency: 'none' | 'weekly' | 'monthly' | 'yearly' = 'none') {
+  if (endDate && endDate < date) throw new Error('La date de fin doit être après la date de début.');
+  const groupId = frequency === 'none' ? null : `event-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const duration = endDate ? Math.round((new Date(endDate + 'T12:00:00').getTime() - new Date(date + 'T12:00:00').getTime()) / 86400000) : 0;
+  let occurrence = date;
+  const horizon = new Date();
+  horizon.setFullYear(horizon.getFullYear() + 5);
+  const maxDate = dateKey(horizon);
+  for (let index = 0; index < (frequency === 'none' ? 1 : 260); index += 1) {
+    if (occurrence > maxDate || (index > 0 && frequency === 'none')) break;
+    await db.runAsync(
+      'INSERT INTO calendar_events (title, date, end_date, source, category, start_time, recurrence_frequency, recurrence_group_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      title, occurrence, endDate ? shiftDateKey(occurrence, duration) : null, 'personal', 'personal', startTime, frequency, groupId, new Date().toISOString()
+    );
+    if (frequency === 'none') break;
+    occurrence = nextRecurringDate(occurrence, frequency);
+  }
+}
+
+export async function updateEvent(db: SQLiteDatabase, id: number, title: string, date: string, startTime: string | null, endDate: string | null) {
+  if (endDate && endDate < date) throw new Error('La date de fin doit être après la date de début.');
+  const event = await db.getFirstAsync<{ source: string }>('SELECT source FROM calendar_events WHERE id = ?', id);
+  if (!event || event.source !== 'personal') throw new Error('Cet événement ne peut pas être modifié.');
   await db.runAsync(
-    'INSERT INTO calendar_events (title, date, source, category, start_time, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    title, date, 'personal', 'personal', startTime, new Date().toISOString()
+    'UPDATE calendar_events SET title = ?, date = ?, end_date = ?, start_time = ?, recurrence_frequency = ?, recurrence_group_id = NULL WHERE id = ?',
+    title.trim(), date, endDate, startTime, 'none', id
   );
 }
 
