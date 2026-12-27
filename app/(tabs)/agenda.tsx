@@ -70,7 +70,7 @@ export default function AgendaScreen() {
     const startDate = newEventStartDate;
     const endDate = newEventEndDate.trim();
     if (endDate && (Number.isNaN(new Date(endDate + 'T12:00:00').getTime()) || endDate < startDate)) {
-      Alert.alert('Date de fin invalide', 'Saisis une date au format AAAA-MM-JJ, égale ou postérieure au début.');
+      Alert.alert('Date de fin invalide', 'Choisis une date de fin égale ou postérieure à la date de début.');
       return;
     }
 
