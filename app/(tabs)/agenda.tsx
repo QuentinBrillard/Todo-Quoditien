@@ -5,6 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
+import { CalendarDatePicker } from '../../src/components/CalendarDatePicker';
 import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
 import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task } from '../../src/database';
@@ -22,6 +23,7 @@ export default function AgendaScreen() {
   const [tasksByEvent, setTasksByEvent] = useState<Record<number, Task[]>>({});
   const [newEventTitle, setNewEventTitle] = useState('');
   const [newEventTime, setNewEventTime] = useState('');
+  const [newEventStartDate, setNewEventStartDate] = useState(keyFor(new Date()));
   const [newEventEndDate, setNewEventEndDate] = useState('');
   const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly' | 'yearly'>('none');
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
@@ -65,8 +67,9 @@ export default function AgendaScreen() {
       Alert.alert('Heure invalide', 'Saisis une heure au format 9:30 ou 14:00.');
       return;
     }
+    const startDate = newEventStartDate;
     const endDate = newEventEndDate.trim();
-    if (endDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) || Number.isNaN(new Date(endDate + 'T12:00:00').getTime()) || endDate < selectedDate)) {
+    if (endDate && (Number.isNaN(new Date(endDate + 'T12:00:00').getTime()) || endDate < startDate)) {
       Alert.alert('Date de fin invalide', 'Saisis une date au format AAAA-MM-JJ, égale ou postérieure au début.');
       return;
     }
@@ -74,10 +77,12 @@ export default function AgendaScreen() {
     setSavingEvent(true);
     try {
       if (editingEvent) {
-        await updateEvent(db, editingEvent.id, title, selectedDate, time || null, newEventEndDate.trim() || null);
+        await updateEvent(db, editingEvent.id, title, startDate, time || null, newEventEndDate.trim() || null);
       } else {
-        await addEvent(db, title, selectedDate, time || null, newEventEndDate.trim() || null, recurrence);
+        await addEvent(db, title, startDate, time || null, newEventEndDate.trim() || null, recurrence);
       }
+      setSelectedDate(startDate);
+      setMonth(new Date(Number(startDate.slice(0,4)), Number(startDate.slice(5,7))-1, 1));
       setNewEventTitle('');
       setNewEventTime('');
       setNewEventEndDate('');
@@ -206,7 +211,7 @@ export default function AgendaScreen() {
             <Text style={styles.sectionTitle}>{dayTitle(selectedDate)}</Text>
             <Text style={styles.sectionSubtitle}>{selectedEvents.length} événement{selectedEvents.length > 1 ? 's' : ''}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventEndDate(''); setRecurrence('none'); setEventModal(true); }} style={styles.addEventButton}>
+          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventStartDate(selectedDate); setNewEventEndDate(''); setRecurrence('none'); setEventModal(true); }} style={styles.addEventButton}>
             <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addEventText}>Événement</Text>
           </Pressable>
         </View>
@@ -294,14 +299,13 @@ export default function AgendaScreen() {
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>{editingEvent ? 'Modifier l’événement' : 'Nouvel événement'}</Text>
-              <Text style={styles.modalDate}>{dayTitle(selectedDate)}</Text>
+              <Text style={styles.modalDate}>Choisis les dates de l’événement</Text>
               <TextInput value={newEventTitle} onChangeText={setNewEventTitle} placeholder="Nom de l’événement"
                 placeholderTextColor="#A0A8B7" autoFocus maxLength={120} returnKeyType="next" style={styles.modalInput} />
               <TextInput value={newEventTime} onChangeText={setNewEventTime} placeholder="Heure (facultatif, ex. 14:00)"
                 placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} style={[styles.modalInput, { marginTop: 9 }]} />
-              <Text style={styles.formLabel}>Date de fin (facultatif, AAAA-MM-JJ)</Text>
-              <TextInput value={newEventEndDate} onChangeText={setNewEventEndDate} placeholder="Ex. 2027-08-31"
-                placeholderTextColor="#A0A8B7" maxLength={10} style={styles.modalInput} />
+              <CalendarDatePicker label="Date de début" value={newEventStartDate} onChange={value => { setNewEventStartDate(value); if (newEventEndDate && newEventEndDate < value) setNewEventEndDate(''); }} />
+              <CalendarDatePicker label="Date de fin (facultatif)" value={newEventEndDate} minDate={newEventStartDate} onChange={setNewEventEndDate} />
               {!editingEvent ? <>
                 <Text style={styles.formLabel}>Répétition</Text>
                 <View style={styles.repeatChoices}>
@@ -314,7 +318,7 @@ export default function AgendaScreen() {
                 {recurrence !== 'none' ? <Text style={styles.helperText}>Les occurrences seront créées automatiquement pour les 5 prochaines années.</Text> : null}
               </> : <Text style={styles.helperText}>La modification concerne uniquement cette occurrence de la série.</Text>}
               <View style={styles.modalActions}>
-                <Pressable onPress={() => { setEventModal(false); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventEndDate(''); setRecurrence('none'); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
+                <Pressable onPress={() => { setEventModal(false); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventStartDate(selectedDate); setNewEventEndDate(''); setRecurrence('none'); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
                 <Pressable accessibilityRole="button" disabled={savingEvent || !newEventTitle.trim()} onPress={createEvent} style={[styles.saveButton, (savingEvent || !newEventTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.saveText}>{savingEvent ? 'Enregistrement…' : editingEvent ? 'Enregistrer' : 'Créer'}</Text></Pressable>
               </View>
             </View>
@@ -332,7 +336,7 @@ export default function AgendaScreen() {
               {detailEvent.start_time ? <Text style={styles.detailInfo}>Heure : {detailEvent.start_time}</Text> : null}
               {detailEvent.recurrence_frequency && detailEvent.recurrence_frequency !== 'none' ? <Text style={styles.detailInfo}>Répétition : {detailEvent.recurrence_frequency === 'weekly' ? 'chaque semaine' : detailEvent.recurrence_frequency === 'monthly' ? 'chaque mois' : 'chaque année'}</Text> : null}
               {detailEvent.source === 'personal' ? <View style={styles.modalActions}>
-                <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier</Text></Pressable>
+                <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventStartDate(detailEvent.date); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier</Text></Pressable>
                 <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.cancelButton}><Text style={styles.cancelText}>Supprimer</Text></Pressable>
               </View> : <Text style={styles.helperText}>Cet événement officiel ne peut pas être modifié ni supprimé. Tu peux toutefois lui associer des tâches ci-dessous.</Text>}
             </> : null}
