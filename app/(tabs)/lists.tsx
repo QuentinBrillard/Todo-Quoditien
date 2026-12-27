@@ -5,14 +5,12 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
-import { createTaskList, deleteTaskList, getTaskLists, getTasksForList, renameTaskList, setTaskDone, Task, TaskList } from '../../src/database';
+import { createTaskList, deleteTaskList, getTaskLists, renameTaskList, TaskList } from '../../src/database';
 
 export default function SpacesTabScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [lists, setLists] = useState<TaskList[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<TaskList | null>(null);
@@ -22,11 +20,7 @@ export default function SpacesTabScreen() {
   const refresh = useCallback(async () => {
     const rows = await getTaskLists(db);
     setLists(rows);
-    if (selected !== null) {
-      if (rows.some(row => row.id === selected)) setTasks(await getTasksForList(db, selected));
-      else { setSelected(null); setTasks([]); }
-    }
-  }, [db, selected]);
+  }, [db]);
 
   useFocusEffect(useCallback(() => { refresh().catch(console.error); }, [refresh]));
 
@@ -34,12 +28,6 @@ export default function SpacesTabScreen() {
     () => lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))),
     [lists, search]
   );
-
-  async function openList(item: TaskList) {
-    if (selected === item.id) { setSelected(null); setTasks([]); return; }
-    setSelected(item.id);
-    setTasks(await getTasksForList(db, item.id));
-  }
 
   function openCreate() {
     setEditing(null);
@@ -76,20 +64,9 @@ export default function SpacesTabScreen() {
       { text: 'Annuler', style: 'cancel' },
       { text: 'Supprimer', style: 'destructive', onPress: async () => {
         await deleteTaskList(db, item.id);
-        if (selected === item.id) { setSelected(null); setTasks([]); }
         await refresh();
       } },
     ]);
-  }
-
-  async function toggle(task: Task) {
-    try {
-      await setTaskDone(db, task.id, !task.done);
-      if (selected !== null) setTasks(await getTasksForList(db, selected));
-      await refresh();
-    } catch {
-      Alert.alert('Journée clôturée', 'Cette tâche ne peut pas être modifiée pour le moment.');
-    }
   }
 
   return (
@@ -127,42 +104,23 @@ export default function SpacesTabScreen() {
           </View>
         ) : visibleLists.map(item => (
           <View key={item.id} style={s.spaceWrap}>
-            <View style={[s.card, selected === item.id && s.cardSelected]}>
-              <Pressable onPress={() => openList(item)} style={s.spaceMain}>
+            <View style={s.card}>
+              <Pressable onPress={() => router.push(`/space/${item.id}`)} style={s.spaceMain}>
                 <View style={s.spaceIcon}><Ionicons name="list-outline" size={22} color="#FFFFFF" /></View>
                 <View style={s.spaceInfo}>
                   <Text style={s.spaceName} numberOfLines={1}>{item.name}</Text>
                   <Text style={s.spaceMeta}>Liste · {item.task_count} tâche{item.task_count === 1 ? '' : 's'}</Text>
                 </View>
                 <View style={s.taskCount}><Text style={s.taskCountText}>{item.task_count}</Text></View>
-                <Ionicons name={selected === item.id ? 'chevron-up' : 'chevron-down'} size={17} color="#929BAD" />
+                <Ionicons name="chevron-forward" size={17} color="#929BAD" />
               </Pressable>
               <Pressable onPress={() => openRename(item)} hitSlop={8} style={s.action}><Ionicons name="ellipsis-horizontal" size={20} color="#758096" /></Pressable>
               <Pressable onPress={() => remove(item)} hitSlop={8} style={s.deleteAction}><Ionicons name="trash-outline" size={17} color="#B34B58" /></Pressable>
             </View>
 
-            {selected === item.id ? (
-              <View style={s.taskPanel}>
-                {tasks.length === 0 ? <Text style={s.noTasks}>Aucune tâche dans cet espace.</Text> : tasks.map(task => (
-                  <View key={task.id} style={s.taskRow}>
-                    <Pressable onPress={() => toggle(task)} style={[s.check, task.done && s.checkDone]}>
-                      {task.done ? <Ionicons name="checkmark" size={14} color="#FFFFFF" /> : null}
-                    </Pressable>
-                    <Pressable style={s.taskTitle} onPress={() => router.push(`/task/${task.id}`)}>
-                      <Text style={[s.taskText, task.done && s.taskDone]}>{task.title}</Text>
-                      <Text style={s.taskDate}>{new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }).format(new Date(task.day + 'T12:00:00'))}</Text>
-                    </Pressable>
-                  </View>
-                ))}
-                <Pressable onPress={() => router.push('/(tabs)')} style={s.addTaskLink}>
-                  <Ionicons name="add-circle-outline" size={17} color="#6559E8" />
-                  <Text style={s.addTaskText}>Ajouter une tâche dans Aujourd’hui, puis l’associer ici</Text>
-                </Pressable>
-              </View>
-            ) : null}
           </View>
         ))}
-        <Text style={s.note}>Les espaces sont affichés ensemble, quel que soit leur type. Une tâche peut rester sans espace ou être associée à une liste.</Text>
+        <Text style={s.note}>Ouvre un espace pour consulter et gérer les tâches qu’il contient. Une tâche peut aussi rester sans espace.</Text>
       </ScrollView>
 
       <Modal visible={modal} transparent animationType="fade" onRequestClose={() => setModal(false)}>
@@ -201,7 +159,6 @@ const s = StyleSheet.create({
   emptyText: { color: '#929BAD', fontSize: 12, marginTop: 5, textAlign: 'center' },
   spaceWrap: { marginBottom: 9 },
   card: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, padding: 12 },
-  cardSelected: { borderColor: '#6559E8' },
   spaceMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
   spaceIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
   spaceInfo: { flex: 1, minWidth: 0 },
@@ -211,17 +168,6 @@ const s = StyleSheet.create({
   taskCountText: { color: '#48536A', fontSize: 12, fontWeight: '800' },
   action: { width: 30, height: 38, alignItems: 'center', justifyContent: 'center' },
   deleteAction: { width: 27, height: 38, alignItems: 'center', justifyContent: 'center' },
-  taskPanel: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 17, padding: 15, marginTop: 7 },
-  noTasks: { color: '#929BAD', fontSize: 12, padding: 7 },
-  taskRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#F0F2F6' },
-  check: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.5, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center' },
-  checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
-  taskTitle: { flex: 1 },
-  taskText: { color: '#202B45', fontSize: 13, fontWeight: '600' },
-  taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
-  taskDate: { color: '#929BAD', fontSize: 10, marginTop: 3 },
-  addTaskLink: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  addTaskText: { color: '#6559E8', fontSize: 11, fontWeight: '700' },
   note: { color: '#929BAD', fontSize: 11, lineHeight: 17, marginTop: 18 },
   overlay: { flex: 1, backgroundColor: 'rgba(20,30,50,.4)', justifyContent: 'center', padding: 22 },
   dialog: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18 },
