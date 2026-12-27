@@ -65,6 +65,11 @@ export default function AgendaScreen() {
       Alert.alert('Heure invalide', 'Saisis une heure au format 9:30 ou 14:00.');
       return;
     }
+    const endDate = newEventEndDate.trim();
+    if (endDate && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(endDate) || Number.isNaN(new Date(endDate + 'T12:00:00').getTime()) || endDate < selectedDate)) {
+      Alert.alert('Date de fin invalide', 'Saisis une date au format AAAA-MM-JJ, égale ou postérieure au début.');
+      return;
+    }
 
     setSavingEvent(true);
     try {
