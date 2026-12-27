@@ -42,6 +42,16 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
     CREATE TABLE IF NOT EXISTS task_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS task_list_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      list_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      done INTEGER NOT NULL DEFAULT 0,
+      checked_at TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY(list_id) REFERENCES task_lists(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS task_list_items_list_idx ON task_list_items(list_id, done, id);
     CREATE TABLE IF NOT EXISTS space_tables (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL COLLATE NOCASE UNIQUE,
@@ -341,6 +351,29 @@ export async function createTaskList(db: SQLiteDatabase, name: string) {
   const clean = name.trim();
   if (!clean) throw new Error('Le nom de la liste est obligatoire.');
   await db.runAsync('INSERT INTO task_lists (name, created_at) VALUES (?, ?)', clean, new Date().toISOString());
+}
+
+export type TaskListItem = { id: number; list_id: number; title: string; done: boolean; checked_at: string | null; created_at: string };
+
+export async function getTaskListItems(db: SQLiteDatabase, listId: number): Promise<TaskListItem[]> {
+  const today = dateKey(new Date());
+  await db.runAsync('DELETE FROM task_list_items WHERE list_id = ? AND done = 1 AND checked_at IS NOT NULL AND substr(checked_at, 1, 10) < ?', listId, today);
+  const rows = await db.getAllAsync<any>('SELECT id, list_id, title, done, checked_at, created_at FROM task_list_items WHERE list_id = ? ORDER BY done ASC, id ASC', listId);
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
+export async function addTaskListItem(db: SQLiteDatabase, listId: number, title: string) {
+  const clean = title.trim();
+  if (!clean) throw new Error('Le texte de l’élément est obligatoire.');
+  await db.runAsync('INSERT INTO task_list_items (list_id, title, done, created_at) VALUES (?, ?, 0, ?)', listId, clean, new Date().toISOString());
+}
+
+export async function setTaskListItemDone(db: SQLiteDatabase, id: number, done: boolean) {
+  await db.runAsync('UPDATE task_list_items SET done = ?, checked_at = ? WHERE id = ?', done ? 1 : 0, done ? new Date().toISOString() : null, id);
+}
+
+export async function deleteTaskListItem(db: SQLiteDatabase, id: number) {
+  await db.runAsync('DELETE FROM task_list_items WHERE id = ?', id);
 }
 
 export async function renameTaskList(db: SQLiteDatabase, id: number, name: string) {
