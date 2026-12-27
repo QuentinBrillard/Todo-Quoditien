@@ -19,10 +19,10 @@ export default function TabLayout() {
       }}
     >
       <Tabs.Screen
-        name="lists"
+        name="agenda"
         options={{
-          title: 'Espaces',
-          tabBarIcon: ({ color, size }) => <Ionicons name="layers-outline" color={color} size={size} />,
+          title: 'Agenda',
+          tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -33,10 +33,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="agenda"
+        name="lists"
         options={{
-          title: 'Agenda',
-          tabBarIcon: ({ color, size }) => <Ionicons name="calendar-outline" color={color} size={size} />,
+          title: 'Espaces',
+          tabBarIcon: ({ color, size }) => <Ionicons name="layers-outline" color={color} size={size} />,
         }}
       />
     </Tabs>
