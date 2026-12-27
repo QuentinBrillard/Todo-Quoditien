@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Task, addTask, deleteTask, getDailyCycle, getTaskReminders, getTasksForToday, setTaskDone } from '../../src/database';
+import { Task, addTask, deleteTask, getDailyCycle, getTaskReminders, getTasksForToday, openBonjourCycle, setTaskDone } from '../../src/database';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
@@ -24,6 +24,7 @@ export default function HomeScreen() {
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
   const [today, setToday] = useState(dateKey());
+  const firstLaunchChecked = useRef(false);
 
   const headingDate = useMemo(() => new Intl.DateTimeFormat('fr-FR', {
     weekday: 'long', day: 'numeric', month: 'long'
@@ -34,6 +35,17 @@ export default function HomeScreen() {
   const refresh = useCallback(async () => {
     const currentDay = dateKey();
     setToday(currentDay);
+    // Lors de la toute première utilisation, initialiser le cycle sans afficher l’écran Bonjour.
+    // Les jours suivants conservent le rituel Bonjour habituel.
+    if (!firstLaunchChecked.current) {
+      firstLaunchChecked.current = true;
+      const existingCycles = await db.getFirstAsync<{ count: number }>(
+        'SELECT COUNT(*) AS count FROM daily_cycles'
+      );
+      if ((existingCycles?.count ?? 0) === 0) {
+        await openBonjourCycle(db, currentDay);
+      }
+    }
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
     setLocked(cycle.locked);
