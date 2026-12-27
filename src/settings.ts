@@ -9,7 +9,7 @@ export type NotificationPreferences = {
 
 export const DEFAULT_NOTIFICATIONS: NotificationPreferences = {
   taskReminders: true,
-  eventReminders: true,
+  eventReminders: false,
   unfinishedTaskReminders: false,
 };
 
@@ -29,10 +29,10 @@ export async function getSchoolZone(db: SQLiteDatabase): Promise<SchoolZone> {
 
 export async function getNotificationPreferences(db: SQLiteDatabase): Promise<NotificationPreferences> {
   const raw = await getSetting(db, 'notification_preferences', JSON.stringify(DEFAULT_NOTIFICATIONS));
-  try { return { ...DEFAULT_NOTIFICATIONS, ...JSON.parse(raw) }; }
+  try { return { ...DEFAULT_NOTIFICATIONS, ...JSON.parse(raw), eventReminders: false }; }
   catch { return DEFAULT_NOTIFICATIONS; }
 }
 
 export async function saveNotificationPreferences(db: SQLiteDatabase, value: NotificationPreferences) {
-  await setSetting(db, 'notification_preferences', JSON.stringify(value));
+  await setSetting(db, 'notification_preferences', JSON.stringify({ ...value, eventReminders: false }));
 }

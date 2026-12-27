@@ -10,14 +10,28 @@ export async function scheduleTaskNotification(title: string, date: Date): Promi
   const current = await Notifications.getPermissionsAsync();
   const permission = current.granted ? current : await Notifications.requestPermissionsAsync();
   if (!permission.granted) return null;
+
+  const channelId = 'task-reminders';
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('task-reminders', {
-      name: 'Rappels de tâches', importance: Notifications.AndroidImportance.HIGH,
+    await Notifications.setNotificationChannelAsync(channelId, {
+      name: 'Rappels de tâches',
+      importance: Notifications.AndroidImportance.HIGH,
+      sound: 'default',
     });
   }
+
   return Notifications.scheduleNotificationAsync({
-    content: { title: 'Rappel de tâche', body: title, sound: true, data: { type: 'task-reminder' } },
-    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+    content: {
+      title: 'Rappel de tâche',
+      body: title,
+      sound: true,
+      data: { type: 'task-reminder' },
+    },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date,
+      channelId,
+    },
   });
 }
 
@@ -28,7 +42,6 @@ export async function cancelTaskNotifications(notificationIds: Array<string | nu
     })
   ));
 }
-
 
 export async function scheduleDailyRoutineNotification(kind: 'bonjour' | 'bonnenuit', hour: number, minute: number): Promise<string | null> {
   const permission = await Notifications.getPermissionsAsync();
@@ -53,7 +66,6 @@ export async function scheduleDailyRoutineNotification(kind: 'bonjour' | 'bonnen
 export async function cancelNotification(id: string | null) {
   if (id) await Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined);
 }
-
 
 export async function sendTestNotification(): Promise<void> {
   const current = await Notifications.getPermissionsAsync();
