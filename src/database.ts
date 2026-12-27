@@ -40,6 +40,22 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
     CREATE TABLE IF NOT EXISTS task_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS space_tables (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL COLLATE NOCASE UNIQUE,
+      row_count INTEGER NOT NULL DEFAULT 4,
+      column_count INTEGER NOT NULL DEFAULT 3,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS space_table_cells (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      table_id INTEGER NOT NULL,
+      row_index INTEGER NOT NULL,
+      column_index INTEGER NOT NULL,
+      content TEXT NOT NULL DEFAULT '',
+      UNIQUE(table_id, row_index, column_index),
+      FOREIGN KEY(table_id) REFERENCES space_tables(id) ON DELETE CASCADE
+    );
     CREATE TABLE IF NOT EXISTS task_reminders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
@@ -420,4 +436,51 @@ export async function getOpenTasksBeforeDay(db: SQLiteDatabase, day: string): Pr
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
+export type SpaceTable = { id: number; name: string; row_count: number; column_count: number; created_at: string };
+export type SpaceTableCell = { row_index: number; column_index: number; content: string };
+
+export async function getSpaceTables(db: SQLiteDatabase): Promise<SpaceTable[]> {
+  return db.getAllAsync<SpaceTable>('SELECT id, name, row_count, column_count, created_at FROM space_tables ORDER BY name COLLATE NOCASE');
+}
+
+export async function createSpaceTable(db: SQLiteDatabase, name: string) {
+  const clean = name.trim();
+  if (!clean) throw new Error('Le nom du tableau est obligatoire.');
+  await db.runAsync('INSERT INTO space_tables (name, row_count, column_count, created_at) VALUES (?, 4, 3, ?)', clean, new Date().toISOString());
+}
+
+export async function renameSpaceTable(db: SQLiteDatabase, id: number, name: string) {
+  const clean = name.trim();
+  if (!clean) throw new Error('Le nom du tableau est obligatoire.');
+  await db.runAsync('UPDATE space_tables SET name = ? WHERE id = ?', clean, id);
+}
+
+export async function deleteSpaceTable(db: SQLiteDatabase, id: number) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM space_table_cells WHERE table_id = ?', id);
+    await db.runAsync('DELETE FROM space_tables WHERE id = ?', id);
+  });
+}
+
+export async function getSpaceTable(db: SQLiteDatabase, id: number): Promise<SpaceTable | null> {
+  return (await db.getFirstAsync<SpaceTable>('SELECT id, name, row_count, column_count, created_at FROM space_tables WHERE id = ?', id)) ?? null;
+}
+
+export async function getSpaceTableCells(db: SQLiteDatabase, id: number): Promise<SpaceTableCell[]> {
+  return db.getAllAsync<SpaceTableCell>('SELECT row_index, column_index, content FROM space_table_cells WHERE table_id = ? ORDER BY row_index, column_index', id);
+}
+
+export async function setSpaceTableCell(db: SQLiteDatabase, id: number, row: number, column: number, content: string) {
+  await db.runAsync('INSERT INTO space_table_cells (table_id, row_index, column_index, content) VALUES (?, ?, ?, ?) ON CONFLICT(table_id, row_index, column_index) DO UPDATE SET content = excluded.content', id, row, column, content);
+}
+
+export async function resizeSpaceTable(db: SQLiteDatabase, id: number, rows: number, columns: number) {
+  const safeRows = Math.max(1, Math.min(30, Math.floor(rows)));
+  const safeColumns = Math.max(1, Math.min(12, Math.floor(columns)));
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE space_tables SET row_count = ?, column_count = ? WHERE id = ?', safeRows, safeColumns, id);
+    await db.runAsync('DELETE FROM space_table_cells WHERE table_id = ? AND (row_index >= ? OR column_index >= ?)', id, safeRows, safeColumns);
+  });
 }
