@@ -340,10 +340,13 @@ export default function AgendaScreen() {
               <Text style={styles.detailInfo}>{detailEvent.source === 'french' ? (detailEvent.category === 'holiday' ? 'Jour férié français' : 'Fête traditionnelle française') : detailEvent.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
               {detailEvent.start_time ? <Text style={styles.detailInfo}>Heure : {detailEvent.start_time}</Text> : null}
               {detailEvent.recurrence_frequency && detailEvent.recurrence_frequency !== 'none' ? <Text style={styles.detailInfo}>Répétition : {detailEvent.recurrence_frequency === 'weekly' ? 'chaque semaine' : detailEvent.recurrence_frequency === 'monthly' ? 'chaque mois' : 'chaque année'}</Text> : null}
-              {detailEvent.source === 'personal' ? <View style={styles.modalActions}>
-                <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventStartDate(detailEvent.date); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier</Text></Pressable>
-                <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.cancelButton}><Text style={styles.cancelText}>Supprimer</Text></Pressable>
-              </View> : <Text style={styles.helperText}>Cet événement officiel ne peut pas être modifié ni supprimé. Tu peux toutefois lui associer des tâches ci-dessous.</Text>}
+              {detailEvent.source === 'personal' ? <>
+                {detailEvent.recurrence_group_id ? <Pressable onPress={() => { const groupId = detailEvent.recurrence_group_id; setDetailEvent(null); if (groupId) router.push(`/event-series/${encodeURIComponent(groupId)}`); }} style={[styles.saveButton, { marginTop: 16, alignSelf: 'stretch', alignItems: 'center' }]}><Text style={styles.saveText}>Gérer toutes les occurrences</Text></Pressable> : null}
+                <View style={styles.modalActions}>
+                  <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventStartDate(detailEvent.date); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier cette occurrence</Text></Pressable>
+                  <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.cancelButton}><Text style={styles.cancelText}>Supprimer</Text></Pressable>
+                </View>
+              </> : <Text style={styles.helperText}>Cet événement officiel ne peut pas être modifié ni supprimé. Tu peux toutefois lui associer des tâches ci-dessous.</Text>}
             </> : null}
             <View style={styles.modalActions}><Pressable onPress={() => setDetailEvent(null)} style={styles.cancelButton}><Text style={styles.cancelText}>Fermer</Text></Pressable></View>
           </View>
