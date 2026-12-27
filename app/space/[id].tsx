@@ -1,10 +1,10 @@
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
-import { getTaskLists, getTasksForList, setTaskDone, Task, TaskList } from '../../src/database';
+import { addTaskListItem, deleteTaskListItem, getTaskListItems, getTaskLists, getTasksForList, setTaskDone, setTaskListItemDone, Task, TaskList, TaskListItem } from '../../src/database';
 
 export default function SpaceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,13 +13,18 @@ export default function SpaceDetailScreen() {
   const router = useRouter();
   const [space, setSpace] = useState<TaskList | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [items, setItems] = useState<TaskListItem[]>([]);
+  const [newItem, setNewItem] = useState('');
+  const [savingItem, setSavingItem] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     const lists = await getTaskLists(db);
     const current = lists.find(item => item.id === listId) ?? null;
     setSpace(current);
-    setTasks(current ? await getTasksForList(db, listId) : []);
+    const [taskRows, itemRows] = current ? await Promise.all([getTasksForList(db, listId), getTaskListItems(db, listId)]) : [[], []];
+    setTasks(taskRows);
+    setItems(itemRows);
     setLoading(false);
   }, [db, listId]);
 
@@ -37,6 +42,39 @@ export default function SpaceDetailScreen() {
     } catch {
       Alert.alert('Journée clôturée', 'Cette tâche ne peut pas être modifiée pour le moment.');
     }
+  }
+
+  async function addItem() {
+    const title = newItem.trim();
+    if (!title || savingItem) return;
+    setSavingItem(true);
+    try {
+      await addTaskListItem(db, listId, title);
+      setNewItem('');
+      await refresh();
+    } catch (error) {
+      console.error('Erreur lors de l’ajout de l’élément', error);
+      Alert.alert('Ajout impossible', 'L’élément n’a pas pu être ajouté.');
+    } finally {
+      setSavingItem(false);
+    }
+  }
+
+  async function toggleItem(item: TaskListItem) {
+    try {
+      await setTaskListItemDone(db, item.id, !item.done);
+      await refresh();
+    } catch (error) {
+      console.error('Erreur lors de la validation de l’élément', error);
+      Alert.alert('Modification impossible', 'Cet élément n’a pas pu être modifié.');
+    }
+  }
+
+  function removeItem(item: TaskListItem) {
+    Alert.alert('Supprimer cet élément ?', item.title, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => { await deleteTaskListItem(db, item.id); await refresh(); } },
+    ]);
   }
 
   if (!loading && !space) {
@@ -58,20 +96,45 @@ export default function SpaceDetailScreen() {
           <View style={s.heading}>
             <Text style={s.eyebrow}>ESPACE · LISTE</Text>
             <Text style={s.title}>{space?.name ?? 'Chargement…'}</Text>
-            <Text style={s.subtitle}>{tasks.length} tâche{tasks.length === 1 ? '' : 's'} · {doneCount} terminée{doneCount === 1 ? '' : 's'}</Text>
+            <Text style={s.subtitle}>{items.length} élément{items.length === 1 ? '' : 's'} · {items.filter(item => item.done).length} coché{items.filter(item => item.done).length === 1 ? '' : 's'} · {tasks.length} tâche{tasks.length === 1 ? '' : 's'}</Text>
           </View>
         </View>
 
         <View style={s.sectionHeader}>
-          <Text style={s.sectionTitle}>Contenu de la liste</Text>
+          <Text style={s.sectionTitle}>Éléments de la liste</Text>
+          <Text style={s.count}>{items.length}</Text>
+        </View>
+        <View style={s.addItemRow}>
+          <TextInput value={newItem} onChangeText={setNewItem} placeholder="Ajouter un élément…" placeholderTextColor="#A0A8B7" style={s.addItemInput} maxLength={180} returnKeyType="done" onSubmitEditing={addItem}/>
+          <Pressable onPress={addItem} disabled={!newItem.trim() || savingItem} style={[s.addItemButton, (!newItem.trim() || savingItem) && { opacity: 0.45 }]}>
+            <Ionicons name="add" size={22} color="#FFFFFF"/>
+          </Pressable>
+        </View>
+        {items.length === 0 ? <Text style={s.emptyHint}>Ajoute des éléments puis coche-les au fur et à mesure. Un élément coché reste visible jusqu’au lendemain.</Text> : items.map(item => (
+          <View key={item.id} style={s.taskRow}>
+            <Pressable onPress={() => toggleItem(item)} style={[s.check, item.done && s.checkDone]}>
+              {item.done ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
+            </Pressable>
+            <View style={s.taskMain}>
+              <Text style={[s.taskTitle, item.done && s.taskDone]}>{item.title}</Text>
+              {item.done ? <Text style={s.taskDate}>Terminé · disparaîtra demain</Text> : null}
+            </View>
+            <Pressable onPress={() => removeItem(item)} hitSlop={8} style={s.openTask}>
+              <Ionicons name="trash-outline" size={17} color="#929BAD"/>
+            </Pressable>
+          </View>
+        ))}
+
+        <View style={[s.sectionHeader, { marginTop: 26 }]}>
+          <Text style={s.sectionTitle}>Tâches associées</Text>
           <Text style={s.count}>{tasks.length}</Text>
         </View>
 
         {loading ? <Text style={s.empty}>Chargement…</Text> : tasks.length === 0 ? (
           <View style={s.emptyCard}>
             <Ionicons name="list-outline" size={28} color="#6559E8" />
-            <Text style={s.emptyTitle}>Cette liste est vide</Text>
-            <Text style={s.emptyText}>Associe des tâches à cette liste depuis leur fiche pour les retrouver ici.</Text>
+            <Text style={s.emptyTitle}>Aucune tâche associée</Text>
+            <Text style={s.emptyText}>Tu peux associer des tâches à cette liste depuis leur fiche.</Text>
           </View>
         ) : tasks.map(task => (
           <View key={task.id} style={s.taskRow}>
@@ -109,6 +172,10 @@ const s = StyleSheet.create({
   emptyTitle: { color: '#202B45', fontSize: 15, fontWeight: '800', marginTop: 12 },
   emptyText: { color: '#929BAD', fontSize: 12, lineHeight: 18, marginTop: 6, textAlign: 'center' },
   taskRow: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 15, padding: 13, marginBottom: 8 },
+  addItemRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 15, padding: 7, marginBottom: 10 },
+  addItemInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 14, paddingHorizontal: 8, paddingVertical: 9 },
+  addItemButton: { width: 39, height: 39, borderRadius: 12, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
+  emptyHint: { color: '#929BAD', fontSize: 12, lineHeight: 18, backgroundColor: '#FFFFFF', borderRadius: 14, padding: 14 },
   check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.5, borderColor: '#CBD2DF', alignItems: 'center', justifyContent: 'center' },
   checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskMain: { flex: 1 },
