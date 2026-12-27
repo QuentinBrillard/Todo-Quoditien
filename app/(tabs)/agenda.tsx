@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
 import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
-import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, Task } from '../../src/database';
+import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task } from '../../src/database';
 
 const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
@@ -22,6 +22,10 @@ export default function AgendaScreen() {
   const [tasksByEvent, setTasksByEvent] = useState<Record<number, Task[]>>({});
   const [newEventTitle, setNewEventTitle] = useState('');
   const [newEventTime, setNewEventTime] = useState('');
+  const [newEventEndDate, setNewEventEndDate] = useState('');
+  const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly' | 'yearly'>('none');
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [detailEvent, setDetailEvent] = useState<CalendarEvent | null>(null);
   const [newTaskTitles, setNewTaskTitles] = useState<Record<number, string>>({});
   const [eventModal, setEventModal] = useState(false);
   const [savingEvent, setSavingEvent] = useState(false);
@@ -64,9 +68,16 @@ export default function AgendaScreen() {
 
     setSavingEvent(true);
     try {
-      await addEvent(db, title, selectedDate, time || null);
+      if (editingEvent) {
+        await updateEvent(db, editingEvent.id, title, selectedDate, time || null, newEventEndDate.trim() || null);
+      } else {
+        await addEvent(db, title, selectedDate, time || null, newEventEndDate.trim() || null, recurrence);
+      }
       setNewEventTitle('');
       setNewEventTime('');
+      setNewEventEndDate('');
+      setRecurrence('none');
+      setEditingEvent(null);
       setEventModal(false);
       Keyboard.dismiss();
       await refresh();
@@ -84,7 +95,8 @@ export default function AgendaScreen() {
 
     setSavingTasks(current => ({ ...current, [event.id]: true }));
     try {
-      await addTaskToEvent(db, title, event.id, event.date);
+      const today = keyFor(new Date());
+      await addTaskToEvent(db, title, event.id, event.date < today ? today : event.date);
       setNewTaskTitles(current => ({ ...current, [event.id]: '' }));
       await refresh();
     } catch (error) {
@@ -152,7 +164,9 @@ export default function AgendaScreen() {
           <View style={styles.grid}>
             {weekDays.map((day, index) => <Text key={index} style={styles.weekDay}>{day}</Text>)}
             {days.map(({ date, key, inMonth }) => {
-              const count = events.filter(event => event.date <= key && (event.end_date || event.date) >= key).length;
+              const dayEvents = events.filter(event => event.date <= key && (event.end_date || event.date) >= key);
+              const count = dayEvents.length;
+              const rangeEvent = dayEvents.find(event => !!event.end_date && event.end_date > event.date);
               const selected = selectedDate === key;
               const today = key === keyFor(new Date());
               return (
@@ -160,11 +174,17 @@ export default function AgendaScreen() {
                   <View style={[styles.dayCircle, selected && styles.daySelected, today && !selected && styles.dayToday]}>
                     <Text style={[styles.dayText, !inMonth && styles.dayOutside, selected && styles.daySelectedText]}>{date.getDate()}</Text>
                   </View>
-                  <View style={styles.dots}>
-                    {count > 0 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
-                    {count > 1 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
-                    {count > 2 ? <Text style={styles.moreDot}>+</Text> : null}
-                  </View>
+                  {rangeEvent ? (
+                    <View style={[styles.rangePill, rangeEvent.source === 'school' ? styles.rangeSchool : styles.rangePersonal]}>
+                      <Text numberOfLines={1} style={styles.rangeText}>{rangeEvent.title}</Text>
+                    </View>
+                  ) : (
+                    <View style={styles.dots}>
+                      {count > 0 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
+                      {count > 1 ? <View style={[styles.eventDot, selected && styles.eventDotSelected]} /> : null}
+                      {count > 2 ? <Text style={styles.moreDot}>+</Text> : null}
+                    </View>
+                  )}
                 </Pressable>
               );
             })}
@@ -199,11 +219,11 @@ export default function AgendaScreen() {
             <View key={event.id} style={styles.eventCard}>
               <View style={styles.eventTop}>
                 <View style={[styles.eventMarker, event.source === 'french' ? styles.frenchMarker : event.source === 'school' ? styles.schoolMarker : styles.personalMarker]} />
-                <View style={{ flex: 1 }}>
+                <Pressable style={{ flex: 1 }} onPress={() => setDetailEvent(event)} accessibilityRole="button" accessibilityLabel={`Informations sur ${event.title}`}>
                   <Text style={styles.eventTitle}>{event.title}</Text>
                   {event.start_time ? <Text style={styles.eventTime}>{event.start_time}</Text> : null}
-                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
-                </View>
+                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'} · Voir les infos</Text>
+                </Pressable>
                 {event.source === 'personal' ? (
                   <Pressable onPress={() => removeEvent(event)} hitSlop={10}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
                 ) : null}
@@ -266,17 +286,52 @@ export default function AgendaScreen() {
 
       <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => setEventModal(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Nouvel événement</Text>
-            <Text style={styles.modalDate}>{dayTitle(selectedDate)}</Text>
-            <TextInput value={newEventTitle} onChangeText={setNewEventTitle} placeholder="Nom de l’événement"
-              placeholderTextColor="#A0A8B7" autoFocus maxLength={120} returnKeyType="next" style={styles.modalInput} />
-            <TextInput value={newEventTime} onChangeText={setNewEventTime} placeholder="Heure (facultatif, ex. 14:00)"
-              placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} returnKeyType="done" onSubmitEditing={createEvent} style={[styles.modalInput, { marginTop: 9 }]} />
-            <View style={styles.modalActions}>
-              <Pressable onPress={() => { setEventModal(false); setNewEventTitle(''); setNewEventTime(''); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
-              <Pressable accessibilityRole="button" disabled={savingEvent || !newEventTitle.trim()} onPress={createEvent} style={[styles.saveButton, (savingEvent || !newEventTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.saveText}>{savingEvent ? 'Création…' : 'Créer'}</Text></Pressable>
+          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>{editingEvent ? 'Modifier l’événement' : 'Nouvel événement'}</Text>
+              <Text style={styles.modalDate}>{dayTitle(selectedDate)}</Text>
+              <TextInput value={newEventTitle} onChangeText={setNewEventTitle} placeholder="Nom de l’événement"
+                placeholderTextColor="#A0A8B7" autoFocus maxLength={120} returnKeyType="next" style={styles.modalInput} />
+              <TextInput value={newEventTime} onChangeText={setNewEventTime} placeholder="Heure (facultatif, ex. 14:00)"
+                placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} style={[styles.modalInput, { marginTop: 9 }]} />
+              <Text style={styles.formLabel}>Date de fin (facultatif, AAAA-MM-JJ)</Text>
+              <TextInput value={newEventEndDate} onChangeText={setNewEventEndDate} placeholder="Ex. 2027-08-31"
+                placeholderTextColor="#A0A8B7" maxLength={10} style={styles.modalInput} />
+              {!editingEvent ? <>
+                <Text style={styles.formLabel}>Répétition</Text>
+                <View style={styles.repeatChoices}>
+                  {([{value:'none',label:'Aucune'},{value:'weekly',label:'Chaque semaine'},{value:'monthly',label:'Chaque mois'},{value:'yearly',label:'Chaque année'}] as const).map(item => (
+                    <Pressable key={item.value} onPress={() => setRecurrence(item.value)} style={[styles.repeatChoice, recurrence === item.value && styles.repeatChoiceSelected]}>
+                      <Text style={[styles.repeatChoiceText, recurrence === item.value && styles.repeatChoiceTextSelected]}>{item.label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {recurrence !== 'none' ? <Text style={styles.helperText}>Les occurrences seront créées automatiquement pour les 5 prochaines années.</Text> : null}
+              </> : <Text style={styles.helperText}>La modification concerne uniquement cette occurrence de la série.</Text>}
+              <View style={styles.modalActions}>
+                <Pressable onPress={() => { setEventModal(false); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventEndDate(''); setRecurrence('none'); }} style={styles.cancelButton}><Text style={styles.cancelText}>Annuler</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={savingEvent || !newEventTitle.trim()} onPress={createEvent} style={[styles.saveButton, (savingEvent || !newEventTitle.trim()) && { opacity: 0.45 }]}><Text style={styles.saveText}>{savingEvent ? 'Enregistrement…' : editingEvent ? 'Enregistrer' : 'Créer'}</Text></Pressable>
+              </View>
             </View>
+          </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal visible={!!detailEvent} transparent animationType="fade" onRequestClose={() => setDetailEvent(null)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            {detailEvent ? <>
+              <Text style={styles.modalTitle}>{detailEvent.title}</Text>
+              <Text style={styles.modalDate}>{dayTitle(detailEvent.date)}{detailEvent.end_date ? ` – ${dayTitle(detailEvent.end_date)}` : ''}</Text>
+              <Text style={styles.detailInfo}>{detailEvent.source === 'french' ? (detailEvent.category === 'holiday' ? 'Jour férié français' : 'Fête traditionnelle française') : detailEvent.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
+              {detailEvent.start_time ? <Text style={styles.detailInfo}>Heure : {detailEvent.start_time}</Text> : null}
+              {detailEvent.recurrence_frequency && detailEvent.recurrence_frequency !== 'none' ? <Text style={styles.detailInfo}>Répétition : {detailEvent.recurrence_frequency === 'weekly' ? 'chaque semaine' : detailEvent.recurrence_frequency === 'monthly' ? 'chaque mois' : 'chaque année'}</Text> : null}
+              {detailEvent.source === 'personal' ? <View style={styles.modalActions}>
+                <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier</Text></Pressable>
+                <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.cancelButton}><Text style={styles.cancelText}>Supprimer</Text></Pressable>
+              </View> : <Text style={styles.helperText}>Cet événement officiel ne peut pas être modifié ni supprimé. Tu peux toutefois lui associer des tâches ci-dessous.</Text>}
+            </> : null}
+            <View style={styles.modalActions}><Pressable onPress={() => setDetailEvent(null)} style={styles.cancelButton}><Text style={styles.cancelText}>Fermer</Text></Pressable></View>
           </View>
         </View>
       </Modal>
@@ -295,7 +350,7 @@ const styles = StyleSheet.create({
   monthTitle: { color: '#202B45', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
-  dayCell: { width: '14.2857%', height: 48, alignItems: 'center', paddingTop: 2 },
+  dayCell: { width: '14.2857%', minHeight: 55, alignItems: 'center', paddingTop: 2 },
   dayCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   daySelected: { backgroundColor: '#6559E8' },
   dayToday: { borderWidth: 1.5, borderColor: '#6559E8' },
@@ -306,6 +361,9 @@ const styles = StyleSheet.create({
   eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
   eventDotSelected: { backgroundColor: '#fff' },
   moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
+  rangePill: { width: '95%', height: 12, borderRadius: 4, paddingHorizontal: 2, marginTop: 1, justifyContent: 'center' },
+  rangeSchool: { backgroundColor: '#FCE9C8' }, rangePersonal: { backgroundColor: '#DDF4E9' },
+  rangeText: { color: '#46516A', fontSize: 6, fontWeight: '800' },
   legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6559E8' },
@@ -343,6 +401,15 @@ const styles = StyleSheet.create({
   taskInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 12, paddingVertical: 9 },
   taskAddButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,30,50,0.35)', justifyContent: 'center', padding: 22 },
+  modalScroll: { flexGrow: 1, justifyContent: 'center' },
+  formLabel: { color: '#758096', fontSize: 11, fontWeight: '800', marginTop: 13, marginBottom: 6 },
+  repeatChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  repeatChoice: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
+  repeatChoiceSelected: { backgroundColor: '#F0EEFF', borderColor: '#6559E8' },
+  repeatChoiceText: { color: '#758096', fontSize: 11, fontWeight: '700' },
+  repeatChoiceTextSelected: { color: '#6559E8' },
+  helperText: { color: '#929BAD', fontSize: 11, lineHeight: 16, marginTop: 10 },
+  detailInfo: { color: '#46516A', fontSize: 13, marginTop: 8 },
   modalCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20 },
   modalTitle: { color: '#202B45', fontSize: 19, fontWeight: '800' },
   modalDate: { color: '#758096', fontSize: 12, marginTop: 5, marginBottom: 15, textTransform: 'capitalize' },
