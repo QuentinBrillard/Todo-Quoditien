@@ -5,178 +5,91 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
-import { createTaskList, deleteTaskList, getTaskLists, renameTaskList, TaskList } from '../../src/database';
+import { createTaskList, deleteTaskList, getTaskLists, renameTaskList, TaskList, createSpaceTable, deleteSpaceTable, getSpaceTables, renameSpaceTable, SpaceTable } from '../../src/database';
+
+type Editing = { kind: 'list'; item: TaskList } | { kind: 'table'; item: SpaceTable } | null;
 
 export default function SpacesTabScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [lists, setLists] = useState<TaskList[]>([]);
+  const [tables, setTables] = useState<SpaceTable[]>([]);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');
-  const [editing, setEditing] = useState<TaskList | null>(null);
+  const [editing, setEditing] = useState<Editing>(null);
+  const [createKind, setCreateKind] = useState<'list' | 'table'>('list');
   const [modal, setModal] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const rows = await getTaskLists(db);
-    setLists(rows);
+    const [listRows, tableRows] = await Promise.all([getTaskLists(db), getSpaceTables(db)]);
+    setLists(listRows); setTables(tableRows);
   }, [db]);
 
   useFocusEffect(useCallback(() => { refresh().catch(console.error); }, [refresh]));
 
-  const visibleLists = useMemo(
-    () => lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))),
-    [lists, search]
-  );
+  const visibleLists = useMemo(() => lists.filter(x => x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))), [lists, search]);
+  const visibleTables = useMemo(() => tables.filter(x => x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))), [tables, search]);
 
-  function openCreate() {
-    setEditing(null);
-    setDraft('');
-    setModal(true);
-  }
-
-  function openRename(item: TaskList) {
-    setEditing(item);
-    setDraft(item.name);
-    setModal(true);
-  }
+  function openCreate(kind: 'list' | 'table') { setEditing(null); setCreateKind(kind); setDraft(''); setModal(true); }
+  function openRename(edit: Editing) { if (!edit) return; setEditing(edit); setCreateKind(edit.kind); setDraft(edit.item.name); setModal(true); }
 
   async function saveSpace() {
-    const clean = draft.trim();
-    if (!clean || busy) return;
+    const clean = draft.trim(); if (!clean || busy) return;
     setBusy(true);
     try {
-      if (editing) await renameTaskList(db, editing.id, clean);
-      else await createTaskList(db, clean);
-      setModal(false);
-      setEditing(null);
-      setDraft('');
-      await refresh();
-    } catch {
-      Alert.alert(editing ? 'Modification impossible' : 'Création impossible', 'Une liste porte peut-être déjà ce nom.');
-    } finally {
-      setBusy(false);
-    }
+      if (editing?.kind === 'list') await renameTaskList(db, editing.item.id, clean);
+      else if (editing?.kind === 'table') await renameSpaceTable(db, editing.item.id, clean);
+      else if (createKind === 'list') await createTaskList(db, clean);
+      else await createSpaceTable(db, clean);
+      setModal(false); setEditing(null); setDraft(''); await refresh();
+    } catch { Alert.alert('Modification impossible', 'Un espace porte peut-être déjà ce nom.'); }
+    finally { setBusy(false); }
   }
 
-  function remove(item: TaskList) {
-    Alert.alert('Supprimer cet espace ?', item.name + '\nLes tâches resteront dans l’application, mais ne seront plus associées à cette liste.', [
+  function removeList(item: TaskList) {
+    Alert.alert('Supprimer cette liste ?', item.name + '\nLes tâches resteront dans l’application, mais ne seront plus associées à cette liste.', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: async () => {
-        await deleteTaskList(db, item.id);
-        await refresh();
-      } },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => { await deleteTaskList(db, item.id); await refresh(); } },
+    ]);
+  }
+  function removeTable(item: SpaceTable) {
+    Alert.alert('Supprimer ce tableau ?', item.name + '\nToutes les cellules et leur texte seront supprimés.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Supprimer', style: 'destructive', onPress: async () => { await deleteSpaceTable(db, item.id); await refresh(); } },
     ]);
   }
 
-  return (
-    <SafeAreaView style={s.safe}>
-      <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
-        <View style={s.header}>
-          <View style={s.heading}>
-            <Text style={s.title}>Espaces</Text>
-            <Text style={s.subtitle}>Tous tes espaces au même endroit</Text>
-          </View>
-          <View style={s.headerActions}>
-            <ProfileButton />
-            <Pressable onPress={openCreate} accessibilityLabel="Créer un espace" style={s.addButton}>
-              <Ionicons name="add" size={25} color="#FFFFFF" />
-            </Pressable>
-          </View>
-        </View>
-
-        <View style={s.searchBox}>
-          <Ionicons name="search-outline" size={19} color="#929BAD" />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={s.searchInput} returnKeyType="search" />
-          {search.length > 0 ? <Pressable onPress={() => setSearch('')} hitSlop={8}><Ionicons name="close-circle" size={18} color="#929BAD" /></Pressable> : null}
-        </View>
-
-        <View style={s.sectionHeader}>
-          <Text style={s.sectionTitle}>Tous les espaces</Text>
-          <Text style={s.count}>{lists.length}</Text>
-        </View>
-
-        {visibleLists.length === 0 ? (
-          <View style={s.empty}>
-            <View style={s.emptyIcon}><Ionicons name={search ? 'search-outline' : 'layers-outline'} size={25} color="#6559E8" /></View>
-            <Text style={s.emptyTitle}>{search ? 'Aucun résultat' : 'Aucun espace pour le moment'}</Text>
-            <Text style={s.emptyText}>{search ? 'Essaie avec un autre nom.' : 'Crée ton premier espace avec le bouton +.'}</Text>
-          </View>
-        ) : visibleLists.map(item => (
-          <View key={item.id} style={s.spaceWrap}>
-            <View style={s.card}>
-              <Pressable onPress={() => router.push(`/space/${item.id}`)} style={s.spaceMain}>
-                <View style={s.spaceIcon}><Ionicons name="list-outline" size={22} color="#FFFFFF" /></View>
-                <View style={s.spaceInfo}>
-                  <Text style={s.spaceName} numberOfLines={1}>{item.name}</Text>
-                  <Text style={s.spaceMeta}>Liste · {item.task_count} tâche{item.task_count === 1 ? '' : 's'}</Text>
-                </View>
-                <View style={s.taskCount}><Text style={s.taskCountText}>{item.task_count}</Text></View>
-                <Ionicons name="chevron-forward" size={17} color="#929BAD" />
-              </Pressable>
-              <Pressable onPress={() => openRename(item)} hitSlop={8} style={s.action}><Ionicons name="ellipsis-horizontal" size={20} color="#758096" /></Pressable>
-              <Pressable onPress={() => remove(item)} hitSlop={8} style={s.deleteAction}><Ionicons name="trash-outline" size={17} color="#B34B58" /></Pressable>
-            </View>
-
-          </View>
-        ))}
-        <Text style={s.note}>Ouvre un espace pour consulter et gérer les tâches qu’il contient. Une tâche peut aussi rester sans espace.</Text>
-      </ScrollView>
-
-      <Modal visible={modal} transparent animationType="fade" onRequestClose={() => setModal(false)}>
-        <View style={s.overlay}>
-          <View style={s.dialog}>
-            <Text style={s.dialogTitle}>{editing ? 'Renommer la liste' : 'Créer un espace'}</Text>
-            <TextInput value={draft} onChangeText={setDraft} autoFocus style={s.input} placeholder="Nom de l’espace" placeholderTextColor="#A0A8B7" maxLength={60} returnKeyType="done" onSubmitEditing={saveSpace} />
-            <View style={s.dialogActions}>
-              <Pressable onPress={() => setModal(false)} style={s.cancel}><Text style={s.cancelText}>Annuler</Text></Pressable>
-              <Pressable onPress={saveSpace} disabled={!draft.trim() || busy} style={[s.confirm, (!draft.trim() || busy) && s.disabled]}><Text style={s.confirmText}>{editing ? 'Enregistrer' : 'Créer'}</Text></Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </SafeAreaView>
-  );
+  return <SafeAreaView style={s.safe}>
+    <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+      <View style={s.header}><View style={s.heading}><Text style={s.title}>Espaces</Text><Text style={s.subtitle}>Listes et tableaux au même endroit</Text></View><View style={s.headerActions}><ProfileButton/><Pressable onPress={() => openCreate('list')} style={s.addButton}><Ionicons name="add" size={25} color="#fff"/></Pressable></View></View>
+      <View style={s.createRow}>
+        <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
+        <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
+      </View>
+      <View style={s.searchBox}><Ionicons name="search-outline" size={19} color="#929BAD"/><TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={s.searchInput}/>{search.length>0&&<Pressable onPress={()=>setSearch('')}><Ionicons name="close-circle" size={18} color="#929BAD"/></Pressable>}</View>
+      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Listes</Text><Text style={s.count}>{lists.length}</Text></View>
+      {visibleLists.length===0 ? <Text style={s.empty}>{search?'Aucune liste trouvée.':'Aucune liste pour le moment.'}</Text> : visibleLists.map(item=><View key={item.id} style={s.card}>
+        <Pressable onPress={()=>router.push(`/space/${item.id}`)} style={s.main}><View style={s.icon}><Ionicons name="list-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>{item.task_count} tâche{item.task_count===1?'':'s'}</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
+        <Pressable onPress={()=>openRename({kind:'list',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable><Pressable onPress={()=>removeList(item)} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
+      </View>)}
+      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Tableaux</Text><Text style={s.count}>{tables.length}</Text></View>
+      {visibleTables.length===0 ? <Text style={s.empty}>{search?'Aucun tableau trouvé.':'Crée un tableau pour organiser tes informations librement.'}</Text> : visibleTables.map(item=><View key={item.id} style={s.card}>
+        <Pressable onPress={()=>router.push(`/table/${item.id}`)} style={s.main}><View style={[s.icon,{backgroundColor:'#287F91'}]}><Ionicons name="grid-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>{item.row_count} lignes · {item.column_count} colonnes</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
+        <Pressable onPress={()=>openRename({kind:'table',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable><Pressable onPress={()=>removeTable(item)} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
+      </View>)}
+      <Text style={s.note}>Les tâches s’associent aux listes depuis leur fiche. Les tableaux contiennent du texte libre dans des cellules.</Text>
+    </ScrollView>
+    <Modal visible={modal} transparent animationType="fade" onRequestClose={()=>setModal(false)}>
+      <View style={s.overlay}><View style={s.dialog}><Text style={s.dialogTitle}>{editing?'Renommer':createKind==='list'?'Créer une liste':'Créer un tableau'}</Text><TextInput value={draft} onChangeText={setDraft} autoFocus style={s.input} placeholder="Nom de l’espace" placeholderTextColor="#A0A8B7" maxLength={60} returnKeyType="done" onSubmitEditing={saveSpace}/><View style={s.dialogActions}><Pressable onPress={()=>setModal(false)} style={s.cancel}><Text style={s.cancelText}>Annuler</Text></Pressable><Pressable onPress={saveSpace} disabled={!draft.trim()||busy} style={[s.confirm,(!draft.trim()||busy)&&s.disabled]}><Text style={s.confirmText}>{editing?'Enregistrer':'Créer'}</Text></Pressable></View></View></View>
+    </Modal>
+  </SafeAreaView>;
 }
 
-const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F7FC' },
-  container: { padding: 20, paddingBottom: 30, flexGrow: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 12, marginBottom: 22 },
-  heading: { flex: 1 },
-  title: { fontSize: 30, fontWeight: '800', color: '#202B45' },
-  subtitle: { fontSize: 13, color: '#758096', marginTop: 5 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  addButton: { width: 43, height: 43, borderRadius: 15, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
-  searchBox: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 17, paddingHorizontal: 15, height: 52 },
-  searchInput: { flex: 1, color: '#202B45', fontSize: 14, paddingVertical: 0 },
-  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 25, marginBottom: 12 },
-  sectionTitle: { fontSize: 16, fontWeight: '800', color: '#202B45' },
-  count: { color: '#6559E8', backgroundColor: '#F0EEFF', overflow: 'hidden', borderRadius: 12, paddingHorizontal: 8, paddingVertical: 3, fontSize: 11, fontWeight: '800' },
-  empty: { alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 17, padding: 26 },
-  emptyIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: '#F0EEFF', alignItems: 'center', justifyContent: 'center' },
-  emptyTitle: { color: '#202B45', fontSize: 14, fontWeight: '800', marginTop: 12 },
-  emptyText: { color: '#929BAD', fontSize: 12, marginTop: 5, textAlign: 'center' },
-  spaceWrap: { marginBottom: 9 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, padding: 12 },
-  spaceMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  spaceIcon: { width: 46, height: 46, borderRadius: 15, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
-  spaceInfo: { flex: 1, minWidth: 0 },
-  spaceName: { color: '#202B45', fontSize: 14, fontWeight: '800' },
-  spaceMeta: { color: '#929BAD', fontSize: 11, marginTop: 4 },
-  taskCount: { minWidth: 34, height: 30, borderRadius: 15, paddingHorizontal: 8, backgroundColor: '#F0F2F8', alignItems: 'center', justifyContent: 'center' },
-  taskCountText: { color: '#48536A', fontSize: 12, fontWeight: '800' },
-  action: { width: 30, height: 38, alignItems: 'center', justifyContent: 'center' },
-  deleteAction: { width: 27, height: 38, alignItems: 'center', justifyContent: 'center' },
-  note: { color: '#929BAD', fontSize: 11, lineHeight: 17, marginTop: 18 },
-  overlay: { flex: 1, backgroundColor: 'rgba(20,30,50,.4)', justifyContent: 'center', padding: 22 },
-  dialog: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 18 },
-  dialogTitle: { color: '#202B45', fontSize: 17, fontWeight: '800', marginBottom: 14 },
-  input: { backgroundColor: '#F7F8FB', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 11, paddingHorizontal: 12, paddingVertical: 11, color: '#202B45', fontSize: 14 },
-  dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 16 },
-  cancel: { padding: 12 },
-  cancelText: { color: '#758096', fontWeight: '700' },
-  confirm: { backgroundColor: '#6559E8', paddingHorizontal: 15, paddingVertical: 12, borderRadius: 11 },
-  confirmText: { color: '#FFFFFF', fontWeight: '800' },
-  disabled: { opacity: 0.45 },
+const s=StyleSheet.create({
+ safe:{flex:1,backgroundColor:'#F7F7FC'},container:{padding:20,paddingBottom:34,flexGrow:1},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:12,marginBottom:18},heading:{flex:1},title:{fontSize:30,fontWeight:'800',color:'#202B45'},subtitle:{fontSize:13,color:'#758096',marginTop:5},headerActions:{flexDirection:'row',alignItems:'center',gap:12},addButton:{width:43,height:43,borderRadius:15,backgroundColor:'#6559E8',alignItems:'center',justifyContent:'center'},
+ createRow:{flexDirection:'row',gap:9,marginBottom:14},createButton:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:13,backgroundColor:'#F0EEFF',borderRadius:14},createText:{fontSize:12,fontWeight:'800',color:'#5548C8'},
+ searchBox:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#fff',borderWidth:1,borderColor:'#ECECF4',borderRadius:17,paddingHorizontal:15,height:50},searchInput:{flex:1,color:'#202B45',fontSize:14},sectionHeader:{flexDirection:'row',alignItems:'center',gap:9,marginTop:23,marginBottom:11},sectionTitle:{fontSize:16,fontWeight:'800',color:'#202B45'},count:{color:'#6559E8',backgroundColor:'#F0EEFF',overflow:'hidden',borderRadius:12,paddingHorizontal:8,paddingVertical:3,fontSize:11,fontWeight:'800'},
+ card:{flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#fff',borderWidth:1,borderColor:'#ECECF4',borderRadius:18,padding:11,marginBottom:8},main:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:11},icon:{width:44,height:44,borderRadius:14,backgroundColor:'#6559E8',alignItems:'center',justifyContent:'center'},info:{flex:1,minWidth:0},name:{color:'#202B45',fontSize:14,fontWeight:'800'},meta:{color:'#929BAD',fontSize:11,marginTop:4},action:{width:30,height:38,alignItems:'center',justifyContent:'center'},empty:{color:'#929BAD',fontSize:12,padding:14,backgroundColor:'#fff',borderRadius:14},note:{color:'#929BAD',fontSize:11,lineHeight:17,marginTop:18},
+ overlay:{flex:1,backgroundColor:'rgba(20,30,50,.4)',justifyContent:'center',padding:22},dialog:{backgroundColor:'#fff',borderRadius:18,padding:18},dialogTitle:{color:'#202B45',fontSize:17,fontWeight:'800',marginBottom:14},input:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#ECECF4',borderRadius:11,paddingHorizontal:12,paddingVertical:11,color:'#202B45',fontSize:14},dialogActions:{flexDirection:'row',justifyContent:'flex-end',gap:9,marginTop:16},cancel:{padding:12},cancelText:{color:'#758096',fontWeight:'700'},confirm:{backgroundColor:'#6559E8',paddingHorizontal:15,paddingVertical:12,borderRadius:11},confirmText:{color:'#fff',fontWeight:'800'},disabled:{opacity:.45}
 });
