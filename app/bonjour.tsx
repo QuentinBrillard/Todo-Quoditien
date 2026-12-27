@@ -6,13 +6,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getEventsForDay, getOpenTasksBeforeDay, getTasksForDay, openBonjourCycle, Task, CalendarEvent } from '../src/database';
 import { getDailyMantra } from '../src/mantras';
+import { getSetting, setSetting } from '../src/settings';
 
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 export default function BonjourScreen() {
   const db=useSQLiteContext(); const router=useRouter(); const today=key(new Date());
   const [moved,setMoved]=useState(0); const [movedTasks,setMovedTasks]=useState<Task[]>([]); const [tasks,setTasks]=useState<Task[]>([]); const [events,setEvents]=useState<CalendarEvent[]>([]);
   const [ready,setReady]=useState(false); const opacity=useRef(new Animated.Value(0)).current; const rise=useRef(new Animated.Value(18)).current;
-  useEffect(()=>{(async()=>{const pending=await getOpenTasksBeforeDay(db,today);const count=await openBonjourCycle(db,today);setMoved(count);setMovedTasks(pending);setTasks(await getTasksForDay(db,today));setEvents(await getEventsForDay(db,today));setReady(true);Animated.parallel([Animated.timing(opacity,{toValue:1,duration:500,useNativeDriver:true}),Animated.spring(rise,{toValue:0,useNativeDriver:true})]).start();})().catch(console.error);},[db,today,opacity,rise]);
+  useEffect(()=>{let cancelled=false;(async()=>{const initialized=await getSetting(db,'first_home_initialization_done','false');if(initialized!=='true'){await openBonjourCycle(db,today);await setSetting(db,'first_home_initialization_done','true');if(!cancelled)router.replace('/(tabs)');return;}const pending=await getOpenTasksBeforeDay(db,today);const count=await openBonjourCycle(db,today);setMoved(count);setMovedTasks(pending);setTasks(await getTasksForDay(db,today));setEvents(await getEventsForDay(db,today));setReady(true);Animated.parallel([Animated.timing(opacity,{toValue:1,duration:500,useNativeDriver:true}),Animated.spring(rise,{toValue:0,useNativeDriver:true})]).start();})().catch(console.error);return()=>{cancelled=true;};},[db,today,router,opacity,rise]);
   return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container}>
     <View style={s.sun}><Ionicons name="sunny" size={34} color="#E6A23C"/></View><Text style={s.eyebrow}>UN NOUVEAU JOUR</Text><Text style={s.title}>Bonjour !</Text>
     <Text style={s.date}>{new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</Text>
