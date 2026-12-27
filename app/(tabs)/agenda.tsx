@@ -185,8 +185,13 @@ export default function AgendaScreen() {
                     <Text style={[styles.dayText, !inMonth && styles.dayOutside, selected && styles.daySelectedText]}>{date.getDate()}</Text>
                   </View>
                   {rangeEvent ? (
-                    <View style={[styles.rangePill, rangeEvent.source === 'school' ? styles.rangeSchool : styles.rangePersonal]}>
-                      <Text numberOfLines={1} style={styles.rangeText}>{rangeEvent.title}</Text>
+                    <View style={[
+                      styles.rangePill,
+                      rangeEvent.source === 'school' ? styles.rangeSchool : styles.rangePersonal,
+                      rangeEvent.date === key && styles.rangeStart,
+                      (rangeEvent.end_date || rangeEvent.date) === key && styles.rangeEnd,
+                    ]}>
+                      {rangeEvent.date === key ? <Text numberOfLines={1} style={styles.rangeText}>{rangeEvent.title}</Text> : null}
                     </View>
                   ) : (
                     <View style={styles.dots}>
@@ -370,9 +375,11 @@ const styles = StyleSheet.create({
   eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
   eventDotSelected: { backgroundColor: '#fff' },
   moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
-  rangePill: { width: '95%', height: 12, borderRadius: 4, paddingHorizontal: 2, marginTop: 1, justifyContent: 'center' },
-  rangeSchool: { backgroundColor: '#FCE9C8' }, rangePersonal: { backgroundColor: '#DDF4E9' },
-  rangeText: { color: '#46516A', fontSize: 6, fontWeight: '800' },
+  rangePill: { width: '100%', height: 10, marginTop: 2, justifyContent: 'center', overflow: 'hidden' },
+  rangeStart: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5, paddingLeft: 3 },
+  rangeEnd: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
+  rangeSchool: { backgroundColor: '#E5A33B' }, rangePersonal: { backgroundColor: '#27A66F' },
+  rangeText: { color: '#FFFFFF', fontSize: 6, fontWeight: '800' },
   legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6559E8' },
