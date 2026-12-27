@@ -339,11 +339,11 @@ export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task 
   return row ? { ...row, done: row.done === 1 } : null;
 }
 
-export type TaskList = { id: number; name: string; created_at: string; task_count: number };
+export type TaskList = { id: number; name: string; created_at: string; task_count: number; item_count: number };
 
 export async function getTaskLists(db: SQLiteDatabase): Promise<TaskList[]> {
   return db.getAllAsync<TaskList>(
-    'SELECT l.id, l.name, l.created_at, COUNT(t.id) AS task_count FROM task_lists l LEFT JOIN tasks t ON t.list_id = l.id GROUP BY l.id ORDER BY l.name COLLATE NOCASE'
+    'SELECT l.id, l.name, l.created_at, (SELECT COUNT(*) FROM tasks t WHERE t.list_id = l.id) AS task_count, (SELECT COUNT(*) FROM task_list_items i WHERE i.list_id = l.id) AS item_count FROM task_lists l ORDER BY l.name COLLATE NOCASE'
   );
 }
 
