@@ -206,7 +206,7 @@ export default function AgendaScreen() {
             <Text style={styles.sectionTitle}>{dayTitle(selectedDate)}</Text>
             <Text style={styles.sectionSubtitle}>{selectedEvents.length} événement{selectedEvents.length > 1 ? 's' : ''}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEventModal(true); }} style={styles.addEventButton}>
+          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventEndDate(''); setRecurrence('none'); setEventModal(true); }} style={styles.addEventButton}>
             <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addEventText}>Événement</Text>
           </Pressable>
         </View>
@@ -289,7 +289,7 @@ export default function AgendaScreen() {
         })}
       </ScrollView>
 
-      <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => setEventModal(false)}>
+      <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => { setEventModal(false); setEditingEvent(null); }}>
         <View style={styles.modalBackdrop}>
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
