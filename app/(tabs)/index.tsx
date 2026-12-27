@@ -97,19 +97,41 @@ export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><ProfileButton /></View>
-          <View style={styles.mantra}>
-            <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
-            <Text style={styles.mantraText}>{dailyMantra}</Text>
-          </View>
-        </View>
-
         <FlatList
           data={tasks}
           keyExtractor={item => String(item.id)}
-          contentContainerStyle={tasks.length ? styles.list : styles.emptyList}
+          contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            <View>
+              <View style={styles.header}>
+                <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><ProfileButton /></View>
+                <View style={styles.mantra}>
+                  <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
+                  <Text style={styles.mantraText}>{dailyMantra}</Text>
+                </View>
+              </View>
+              <View style={styles.tasksHeader}>
+                <Text style={styles.tasksHeading}>Tâches du jour</Text>
+                {locked ? <Text style={styles.lockedLabel}>Journée clôturée</Text> : null}
+              </View>
+              <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
+                <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
+                  placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={onAdd}
+                  maxLength={180} style={styles.input} accessibilityLabel="Nouvelle tâche" />
+                <Pressable onPress={onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
+                  <Ionicons name="add" size={19} color="#fff" /><Text style={styles.addText}>Ajouter</Text>
+                </Pressable>
+              </View>
+            </View>
+          }
+          ListFooterComponent={
+            <View style={styles.listFooter}>
+              {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#27A66F"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
+              <Text style={styles.footer}>Tes tâches sont enregistrées sur cet appareil.</Text>
+              <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#FFFFFF"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
+            </View>
+          }
           ListEmptyComponent={!loading ? (
             <View style={styles.empty}>
               <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#6559E8" /></View>
@@ -131,18 +153,6 @@ export default function HomeScreen() {
             </View>
           )}
         />
-
-        {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#27A66F"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
-        <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
-          <TextInput value={newTask} onChangeText={setNewTask} placeholder="Ajouter une tâche…"
-            placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={onAdd}
-            maxLength={180} style={styles.input} accessibilityLabel="Nouvelle tâche" />
-          <Pressable onPress={onAdd} style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}>
-            <Ionicons name="add" size={19} color="#fff" /><Text style={styles.addText}>Ajouter</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.footer}>Tes tâches sont enregistrées sur cet appareil.</Text>
-        <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#FFFFFF"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
       </View>
     </SafeAreaView>
   );
@@ -158,8 +168,11 @@ const styles = StyleSheet.create({
   mantraLabel: { color: '#6559D9', fontSize: 13, letterSpacing: 0.1, fontWeight: '800', marginBottom: 8 },
   mantraText: { color: '#202B45', fontSize: 16, lineHeight: 24, fontWeight: '600' },
 
-  list: { paddingTop: 8, paddingBottom: 14, gap: 12 },
-  emptyList: { flexGrow: 1, justifyContent: 'center', paddingBottom: 20 },
+  list: { paddingTop: 8, paddingBottom: 24, gap: 12 },
+  tasksHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
+  tasksHeading: { color: '#202B45', fontSize: 20, fontWeight: '800' },
+  lockedLabel: { color: '#27A66F', fontSize: 11, fontWeight: '700' },
+  listFooter: { paddingTop: 8, paddingBottom: 8 },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 28 },
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: '#202B45', fontSize: 17, fontWeight: '700' },
@@ -181,5 +194,5 @@ const styles = StyleSheet.create({
   addButton: { backgroundColor: '#6559E8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
   addText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
-  footer: { color: '#929BAD', textAlign: 'center', fontSize: 11, marginTop: 11, marginBottom: 4 }
+  footer: { color: '#929BAD', textAlign: 'center', fontSize: 11, marginTop: 14, marginBottom: 4 }
 });
