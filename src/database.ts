@@ -44,6 +44,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
     CREATE TABLE IF NOT EXISTS recurring_event_task_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS event_type_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS event_type_template_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, template_id INTEGER NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, FOREIGN KEY(template_id) REFERENCES event_type_templates(id) ON DELETE CASCADE);
+
     CREATE INDEX IF NOT EXISTS recurring_event_task_templates_group_idx ON recurring_event_task_templates(group_id);
     CREATE TABLE IF NOT EXISTS task_lists (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS task_list_items (
@@ -671,4 +674,43 @@ export async function resizeSpaceTable(db: SQLiteDatabase, id: number, rows: num
     await db.runAsync('UPDATE space_tables SET row_count = ?, column_count = ? WHERE id = ?', safeRows, safeColumns, id);
     await db.runAsync('DELETE FROM space_table_cells WHERE table_id = ? AND (row_index >= ? OR column_index >= ?)', id, safeRows, safeColumns);
   });
+}
+
+
+export type EventTypeTemplate = { id: number; name: string; tasks: { id: number; title: string }[] };
+
+export async function getEventTypeTemplates(db: SQLiteDatabase): Promise<EventTypeTemplate[]> {
+  const templates = await db.getAllAsync<{ id: number; name: string }>('SELECT id, name FROM event_type_templates ORDER BY name COLLATE NOCASE');
+  return Promise.all(templates.map(async item => ({
+    ...item,
+    tasks: await db.getAllAsync<{ id: number; title: string }>('SELECT id, title FROM event_type_template_tasks WHERE template_id = ? ORDER BY id', item.id),
+  })));
+}
+
+export async function saveEventTypeTemplate(db: SQLiteDatabase, name: string, taskTitles: string[], templateId?: number) {
+  const cleanName = name.trim();
+  if (!cleanName) throw new Error('Le nom du modèle est obligatoire.');
+  const cleanTasks = taskTitles.map(value => value.trim()).filter(Boolean);
+  await db.withTransactionAsync(async () => {
+    if (templateId) {
+      await db.runAsync('UPDATE event_type_templates SET name = ? WHERE id = ?', cleanName, templateId);
+      await db.runAsync('DELETE FROM event_type_template_tasks WHERE template_id = ?', templateId);
+    } else {
+      const result = await db.runAsync('INSERT INTO event_type_templates (name, created_at) VALUES (?, ?)', cleanName, new Date().toISOString());
+      templateId = result.lastInsertRowId;
+    }
+    for (const title of cleanTasks) await db.runAsync('INSERT INTO event_type_template_tasks (template_id, title, created_at) VALUES (?, ?, ?)', templateId, title, new Date().toISOString());
+  });
+}
+
+export async function deleteEventTypeTemplate(db: SQLiteDatabase, templateId: number) {
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM event_type_template_tasks WHERE template_id = ?', templateId);
+    await db.runAsync('DELETE FROM event_type_templates WHERE id = ?', templateId);
+  });
+}
+
+export async function applyEventTypeTemplateToEvent(db: SQLiteDatabase, templateId: number, eventId: number, day: string) {
+  const rows = await db.getAllAsync<{ title: string }>('SELECT title FROM event_type_template_tasks WHERE template_id = ? ORDER BY id', templateId);
+  for (const row of rows) await db.runAsync('INSERT INTO tasks (title, day, done, created_at, event_id) VALUES (?, ?, 0, ?, ?)', row.title, day, new Date().toISOString(), eventId);
 }
