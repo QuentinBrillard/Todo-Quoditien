@@ -5,25 +5,26 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
 import { ProfileButton } from '../../src/components/ProfileMenu';
-import { createTaskList, deleteTaskList, getTaskLists, renameTaskList, TaskList, createSpaceTable, deleteSpaceTable, getSpaceTables, renameSpaceTable, SpaceTable } from '../../src/database';
+import { createTaskList, deleteTaskList, getTaskLists, renameTaskList, TaskList, createSpaceTable, deleteSpaceTable, getSpaceTables, renameSpaceTable, SpaceTable, CoupleAccount, createCoupleAccount, deleteCoupleAccount, getCoupleAccounts, renameCoupleAccount } from '../../src/database';
 
-type Editing = { kind: 'list'; item: TaskList } | { kind: 'table'; item: SpaceTable } | null;
+type Editing = { kind: 'list'; item: TaskList } | { kind: 'table'; item: SpaceTable } | { kind: 'account'; item: CoupleAccount } | null;
 
 export default function SpacesTabScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [lists, setLists] = useState<TaskList[]>([]);
   const [tables, setTables] = useState<SpaceTable[]>([]);
+  const [accounts, setAccounts] = useState<CoupleAccount[]>([]);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<Editing>(null);
-  const [createKind, setCreateKind] = useState<'list' | 'table'>('list');
+  const [createKind, setCreateKind] = useState<'list' | 'table' | 'account'>('list');
   const [modal, setModal] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(async () => {
-    const [listRows, tableRows] = await Promise.all([getTaskLists(db), getSpaceTables(db)]);
-    setLists(listRows); setTables(tableRows);
+    const [listRows, tableRows, accountRows] = await Promise.all([getTaskLists(db), getSpaceTables(db), getCoupleAccounts(db)]);
+    setLists(listRows); setTables(tableRows); setAccounts(accountRows);
   }, [db]);
 
   useFocusEffect(useCallback(() => { refresh().catch(console.error); }, [refresh]));
@@ -31,7 +32,7 @@ export default function SpacesTabScreen() {
   const visibleLists = useMemo(() => lists.filter(x => x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))), [lists, search]);
   const visibleTables = useMemo(() => tables.filter(x => x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))), [tables, search]);
 
-  function openCreate(kind: 'list' | 'table') { setEditing(null); setCreateKind(kind); setDraft(''); setModal(true); }
+  function openCreate(kind: 'list' | 'table' | 'account') { setEditing(null); setCreateKind(kind); setDraft(''); setModal(true); }
   function openRename(edit: Editing) { if (!edit) return; setEditing(edit); setCreateKind(edit.kind); setDraft(edit.item.name); setModal(true); }
 
   async function saveSpace() {
@@ -40,8 +41,10 @@ export default function SpacesTabScreen() {
     try {
       if (editing?.kind === 'list') await renameTaskList(db, editing.item.id, clean);
       else if (editing?.kind === 'table') await renameSpaceTable(db, editing.item.id, clean);
+      else if (editing?.kind === 'account') await renameCoupleAccount(db, editing.item.id, clean);
       else if (createKind === 'list') await createTaskList(db, clean);
-      else await createSpaceTable(db, clean);
+      else if (createKind === 'table') await createSpaceTable(db, clean);
+      else await createCoupleAccount(db, clean);
       setModal(false); setEditing(null); setDraft(''); await refresh();
     } catch { Alert.alert('Modification impossible', 'Un espace porte peut-être déjà ce nom.'); }
     finally { setBusy(false); }
@@ -66,12 +69,19 @@ export default function SpacesTabScreen() {
       <View style={s.createRow}>
         <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
         <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
+        <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
       </View>
       <View style={s.searchBox}><Ionicons name="search-outline" size={19} color="#929BAD"/><TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={s.searchInput}/>{search.length>0&&<Pressable onPress={()=>setSearch('')}><Ionicons name="close-circle" size={18} color="#929BAD"/></Pressable>}</View>
       <View style={s.sectionHeader}><Text style={s.sectionTitle}>Listes</Text><Text style={s.count}>{lists.length}</Text></View>
       {visibleLists.length===0 ? <Text style={s.empty}>{search?'Aucune liste trouvée.':'Aucune liste pour le moment.'}</Text> : visibleLists.map(item=><View key={item.id} style={s.card}>
         <Pressable onPress={()=>router.push(`/space/${item.id}`)} style={s.main}><View style={s.icon}><Ionicons name="list-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>{item.item_count} élément{item.item_count===1?'':'s'} · {item.task_count} tâche{item.task_count===1?'':'s'}</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
         <Pressable onPress={()=>openRename({kind:'list',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable><Pressable onPress={()=>removeList(item)} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
+      </View>)}
+      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Comptes</Text><Text style={s.count}>{accounts.length}</Text></View>
+      {accounts.filter(x=>x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))).length===0?<Text style={s.empty}>{search?'Aucun compte trouvé.':'Crée un compte pour répartir les dépenses du couple au prorata.'}</Text>:accounts.filter(x=>x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))).map(item=><View key={item.id} style={s.card}>
+        <Pressable onPress={()=>router.push(`/account/${item.id}`)} style={s.main}><View style={[s.icon,{backgroundColor:'#287F91'}]}><Ionicons name="wallet-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>Répartition des dépenses du couple</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
+        <Pressable onPress={()=>openRename({kind:'account',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable>
+        <Pressable onPress={()=>Alert.alert('Supprimer ce compte ?',item.name,[{text:'Annuler',style:'cancel'},{text:'Supprimer',style:'destructive',onPress:async()=>{await deleteCoupleAccount(db,item.id);await refresh();}}])} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
       </View>)}
       <View style={s.sectionHeader}><Text style={s.sectionTitle}>Tableaux</Text><Text style={s.count}>{tables.length}</Text></View>
       {visibleTables.length===0 ? <Text style={s.empty}>{search?'Aucun tableau trouvé.':'Crée un tableau pour organiser tes informations librement.'}</Text> : visibleTables.map(item=><View key={item.id} style={s.card}>
@@ -81,7 +91,7 @@ export default function SpacesTabScreen() {
       <Text style={s.note}>Les tâches s’associent aux listes depuis leur fiche. Les tableaux contiennent du texte libre dans des cellules.</Text>
     </ScrollView>
     <Modal visible={modal} transparent animationType="fade" onRequestClose={()=>setModal(false)}>
-      <View style={s.overlay}><View style={s.dialog}><Text style={s.dialogTitle}>{editing?'Renommer':createKind==='list'?'Créer une liste':'Créer un tableau'}</Text><TextInput value={draft} onChangeText={setDraft} autoFocus style={s.input} placeholder="Nom de l’espace" placeholderTextColor="#A0A8B7" maxLength={60} returnKeyType="done" onSubmitEditing={saveSpace}/><View style={s.dialogActions}><Pressable onPress={()=>setModal(false)} style={s.cancel}><Text style={s.cancelText}>Annuler</Text></Pressable><Pressable onPress={saveSpace} disabled={!draft.trim()||busy} style={[s.confirm,(!draft.trim()||busy)&&s.disabled]}><Text style={s.confirmText}>{editing?'Enregistrer':'Créer'}</Text></Pressable></View></View></View>
+      <View style={s.overlay}><View style={s.dialog}><Text style={s.dialogTitle}>{editing?'Renommer':createKind==='list'?'Créer une liste':createKind==='table'?'Créer un tableau':'Créer un compte'}</Text><TextInput value={draft} onChangeText={setDraft} autoFocus style={s.input} placeholder="Nom de l’espace" placeholderTextColor="#A0A8B7" maxLength={60} returnKeyType="done" onSubmitEditing={saveSpace}/><View style={s.dialogActions}><Pressable onPress={()=>setModal(false)} style={s.cancel}><Text style={s.cancelText}>Annuler</Text></Pressable><Pressable onPress={saveSpace} disabled={!draft.trim()||busy} style={[s.confirm,(!draft.trim()||busy)&&s.disabled]}><Text style={s.confirmText}>{editing?'Enregistrer':'Créer'}</Text></Pressable></View></View></View>
     </Modal>
   </SafeAreaView>;
 }
