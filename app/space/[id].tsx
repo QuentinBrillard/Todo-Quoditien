@@ -90,7 +90,7 @@ export default function SpaceDetailScreen() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <ScrollView contentContainerStyle={s.container}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container}>
         <View style={s.header}>
           <Pressable onPress={() => router.back()} style={s.back}><Ionicons name="chevron-back" size={23} color="#202B45" /></Pressable>
           <View style={s.heading}>
