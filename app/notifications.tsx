@@ -40,7 +40,7 @@ export default function NotificationsScreen() {
   }catch(e){console.error(e);setPopup({title:'Erreur',message:'Impossible de programmer les notifications.'});}finally{setSaving(false);}
  }
  const rows:[keyof NotificationPreferences,string,string][]=[['taskReminders','Rappels de tâches','Recevoir une notification à chaque rappel défini sur une tâche.'],['unfinishedTaskReminders','Tâches non terminées','Être averti lorsque des tâches restent à faire.']];
- return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.container}>
+ return <SafeAreaView style={styles.safe}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
  <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color="#202B45"/></Pressable><Text style={styles.title}>Notifications</Text></View>
  <View style={styles.card}><Text style={styles.heading}>Rituels quotidiens</Text><Text style={styles.hint}>Les notifications ouvrent directement le rituel correspondant.</Text>
  <View style={styles.routine}><View style={styles.routineText}><Text style={styles.rowTitle}>Bonjour ☀️</Text><Text style={styles.description}>Lancer ta journée et reporter les tâches en attente.</Text></View><Switch value={bonjour} onValueChange={setBonjour}/></View>
