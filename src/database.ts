@@ -71,6 +71,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       UNIQUE(table_id, row_index, column_index),
       FOREIGN KEY(table_id) REFERENCES space_tables(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS couple_accounts (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, salary_a REAL NOT NULL DEFAULT 0, salary_b REAL NOT NULL DEFAULT 0, person_a TEXT NOT NULL DEFAULT 'Personne A', person_b TEXT NOT NULL DEFAULT 'Personne B', created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS couple_expenses (id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER NOT NULL, month TEXT NOT NULL, title TEXT NOT NULL, amount REAL NOT NULL, source TEXT NOT NULL CHECK(source IN ('shared','personal_a','personal_b')), created_at TEXT NOT NULL, FOREIGN KEY(account_id) REFERENCES couple_accounts(id) ON DELETE CASCADE);
+    CREATE INDEX IF NOT EXISTS couple_expenses_account_month_idx ON couple_expenses(account_id, month);
     CREATE TABLE IF NOT EXISTS task_reminders (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       task_id INTEGER NOT NULL,
@@ -602,6 +605,18 @@ export async function getOpenTasksBeforeDay(db: SQLiteDatabase, day: string): Pr
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
+
+export type CoupleAccount = { id:number; name:string; salary_a:number; salary_b:number; person_a:string; person_b:string; created_at:string };
+export type CoupleExpense = { id:number; account_id:number; month:string; title:string; amount:number; source:'shared'|'personal_a'|'personal_b'; created_at:string };
+export async function getCoupleAccounts(db:SQLiteDatabase):Promise<CoupleAccount[]> { return db.getAllAsync<CoupleAccount>('SELECT * FROM couple_accounts ORDER BY name COLLATE NOCASE'); }
+export async function createCoupleAccount(db:SQLiteDatabase,name:string) { const clean=name.trim(); if(!clean) throw new Error('Nom obligatoire.'); await db.runAsync('INSERT INTO couple_accounts(name,created_at) VALUES(?,?)',clean,new Date().toISOString()); }
+export async function getCoupleAccount(db:SQLiteDatabase,id:number):Promise<CoupleAccount|null> { return (await db.getFirstAsync<CoupleAccount>('SELECT * FROM couple_accounts WHERE id=?',id))??null; }
+export async function updateCoupleAccount(db:SQLiteDatabase,id:number,a:number,b:number,personA:string,personB:string) { if(a<0||b<0||!Number.isFinite(a)||!Number.isFinite(b)) throw new Error('Salaires invalides.'); await db.runAsync('UPDATE couple_accounts SET salary_a=?,salary_b=?,person_a=?,person_b=? WHERE id=?',a,b,personA.trim()||'Personne A',personB.trim()||'Personne B',id); }
+export async function getCoupleExpenses(db:SQLiteDatabase,id:number,month:string):Promise<CoupleExpense[]> { return db.getAllAsync<CoupleExpense>('SELECT * FROM couple_expenses WHERE account_id=? AND month=? ORDER BY id DESC',id,month); }
+export async function addCoupleExpense(db:SQLiteDatabase,id:number,month:string,title:string,amount:number,source:CoupleExpense['source']) { const clean=title.trim(); if(!clean||!Number.isFinite(amount)||amount<=0) throw new Error('Renseigne un libellé et un montant positif.'); await db.runAsync('INSERT INTO couple_expenses(account_id,month,title,amount,source,created_at) VALUES(?,?,?,?,?,?)',id,month,clean,amount,source,new Date().toISOString()); }
+export async function deleteCoupleExpense(db:SQLiteDatabase,id:number) { await db.runAsync('DELETE FROM couple_expenses WHERE id=?',id); }
+export async function renameCoupleAccount(db:SQLiteDatabase,id:number,name:string) { const clean=name.trim(); if(!clean) throw new Error('Nom obligatoire.'); await db.runAsync('UPDATE couple_accounts SET name=? WHERE id=?',clean,id); }
+export async function deleteCoupleAccount(db:SQLiteDatabase,id:number) { await db.runAsync('DELETE FROM couple_accounts WHERE id=?',id); }
 
 export type SpaceTable = { id: number; name: string; row_count: number; column_count: number; created_at: string };
 export type SpaceTableCell = { row_index: number; column_index: number; content: string };
