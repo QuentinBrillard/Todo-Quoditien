@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getEventsForDay, getRolledOverTasksForDay, getTasksForDay, openBonjourCycle, Task, CalendarEvent } from '../src/database';
 import { getDailyMantra } from '../src/mantras';
 
-const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}';
+const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const previousDay = (value: string) => { const d = new Date(value + 'T12:00:00'); d.setDate(d.getDate()-1); return key(d); };
 
 export default function BonjourScreen() {
@@ -103,7 +103,7 @@ export default function BonjourScreen() {
         <Text style={s.section}>Tes tâches aujourd’hui · {tasks.length}</Text>
         {tasks.map(task=><View key={task.id} style={s.item}><Ionicons name={task.done?'checkmark-circle':'ellipse-outline'} size={19} color={task.done?'#27A66F':'#929BAD'}/><Text style={[s.itemText,task.done&&s.done]}>{task.title}</Text></View>)}
         <Text style={s.section}>Ton agenda · {events.length}</Text>
-        {events.map(event=><View key={event.id} style={s.item}><Ionicons name="calendar-outline" size={18} color="#6559E8"/><Text style={s.itemText}>{event.title}{event.start_time?` · ${event.start_time}`:''}</Text></View>)}
+        {events.map(event=><View key={event.id} style={s.item}><Ionicons name="calendar-outline" size={18} color="#6559E8"/><Text style={s.itemText}>{event.title}{event.start_time ? ' · ' + event.start_time : ''}</Text></View>)}
         <Pressable style={s.button} onPress={()=>router.replace('/(tabs)')}><Text style={s.buttonText}>C’est parti !</Text><Ionicons name="arrow-forward" size={18} color="#fff"/></Pressable>
       </Animated.View> : null}
     </ScrollView>
