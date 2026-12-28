@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +21,8 @@ export default function TaskDetailScreen() {
   const [title, setTitle] = useState('');
   const [lists, setLists] = useState<TaskList[]>([]);
   const [listId, setListId] = useState<number | null>(null);
+  const [listPickerVisible, setListPickerVisible] = useState(false);
+  const [listSearch, setListSearch] = useState('');
   const [eventLeadDays, setEventLeadDays] = useState(0);
   const [eventTitle, setEventTitle] = useState<string | null>(null);
   const [eventDate, setEventDate] = useState<string | null>(null);
@@ -139,23 +141,69 @@ export default function TaskDetailScreen() {
               <Text style={styles.eventDescription}>Afficher cette tâche avant l’événement, puis la reporter chaque jour tant qu’elle n’est pas terminée.</Text>
               <View style={styles.leadDaysRow}><Text style={styles.leadDaysLabel}>Afficher</Text><View style={styles.stepper}><Pressable onPress={()=>setEventLeadDays(value=>Math.max(0,value-1))} style={styles.stepButton}><Ionicons name="remove" size={18} color="#6559E8"/></Pressable><Text style={styles.stepValue}>{eventLeadDays} j</Text><Pressable onPress={()=>setEventLeadDays(value=>Math.min(365,value+1))} style={styles.stepButton}><Ionicons name="add" size={18} color="#6559E8"/></Pressable></View><Text style={styles.leadDaysAfter}>avant l’événement</Text></View>
             </View> : null}
-            <Pressable
-              onPress={() => { if (listId !== null) router.push(`/space/${listId}`); }}
-              disabled={listId === null}
-              style={[styles.associationRow, listId === null && styles.associationRowDisabled]}
-            >
+            <View style={styles.associationRow}>
               <Ionicons name="list-outline" size={19} color="#758096" />
-              <View style={styles.associationText}><Text style={styles.associationTitle}>Liste associée</Text><Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || 'Aucune liste associée'}</Text></View>
-              {listId !== null ? <Ionicons name="chevron-forward" size={18} color="#6559E8" /> : null}
-            </Pressable>
-            <View style={styles.listChoices}>
-              <Pressable onPress={() => setListId(null)} style={[styles.listChoice, listId === null && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === null && styles.listChoiceTextSelected]}>Aucune</Text></Pressable>
-              {lists.map(item => <Pressable key={item.id} onPress={() => setListId(item.id)} style={[styles.listChoice, listId === item.id && styles.listChoiceSelected]}><Text style={[styles.listChoiceText, listId === item.id && styles.listChoiceTextSelected]}>{item.name}</Text></Pressable>)}
+              <Pressable
+                style={styles.associationText}
+                disabled={listId === null}
+                onPress={() => router.push(`/space/${listId}`)}
+              >
+                <Text style={styles.associationTitle}>Liste</Text>
+                <Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || 'Aucune liste associée'}</Text>
+              </Pressable>
+              <Pressable onPress={() => { setListSearch(''); setListPickerVisible(true); }} style={styles.associateButton}>
+                <Text style={styles.associateButtonText}>{listId === null ? 'Associer' : 'Modifier'}</Text>
+              </Pressable>
             </View>
           </View>
           <Pressable disabled={saving || loading} onPress={save} style={[styles.save, (saving || loading) && styles.disabled]}><Text style={styles.saveText}>{saving ? 'Enregistrement…' : 'Enregistrer'}</Text></Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
+      <Modal visible={listPickerVisible} transparent animationType="fade" onRequestClose={() => setListPickerVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.listPicker}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Associer une liste</Text>
+              <Pressable onPress={() => setListPickerVisible(false)} hitSlop={10}><Ionicons name="close" size={22} color="#758096" /></Pressable>
+            </View>
+            <View style={styles.listSearchBox}>
+              <Ionicons name="search-outline" size={18} color="#929BAD" />
+              <TextInput value={listSearch} onChangeText={setListSearch} placeholder="Rechercher une liste…" placeholderTextColor="#A0A8B7" style={styles.listSearchInput} autoFocus />
+            </View>
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.listResults}>
+              {lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).map(item => (
+                <Pressable key={item.id} style={styles.listResult} onPress={async () => {
+                  try {
+                    const currentTask = await getTaskById(db, taskId);
+                    if (currentTask) await assertDayEditable(db, currentTask.day);
+                    await setTaskList(db, taskId, item.id);
+                    setListId(item.id);
+                    setListPickerVisible(false);
+                  } catch (error) {
+                    Alert.alert('Association impossible', error instanceof Error ? error.message : 'La liste n’a pas pu être associée.');
+                  }
+                }}>
+                  <Ionicons name="list-outline" size={18} color="#6559E8" />
+                  <Text style={styles.listResultText}>{item.name}</Text>
+                  {listId === item.id ? <Ionicons name="checkmark-circle" size={19} color="#6559E8" /> : <Ionicons name="chevron-forward" size={17} color="#A0A8B7" />}
+                </Pressable>
+              ))}
+              {lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).length === 0 ? <Text style={styles.noLists}>Aucune liste trouvée.</Text> : null}
+            </ScrollView>
+            {listId !== null ? <Pressable style={styles.removeAssociation} onPress={async () => {
+              try {
+                const currentTask = await getTaskById(db, taskId);
+                if (currentTask) await assertDayEditable(db, currentTask.day);
+                await setTaskList(db, taskId, null);
+                setListId(null);
+                setListPickerVisible(false);
+              } catch (error) {
+                Alert.alert('Modification impossible', error instanceof Error ? error.message : 'La liste n’a pas pu être retirée.');
+              }
+            }}><Text style={styles.removeAssociationText}>Retirer l’association</Text></Pressable> : null}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -167,5 +215,5 @@ const styles = StyleSheet.create({
   sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:28,marginBottom:13},sectionTitle:{fontSize:16,fontWeight:'800',color:'#202B45'},hint:{fontSize:11,color:'#929BAD',marginTop:4},count:{backgroundColor:'#F0EEFF',borderRadius:20,minWidth:28,padding:7,alignItems:'center'},countText:{color:'#6559E8',fontWeight:'800'},
   reminder:{backgroundColor:'#fff',borderWidth:1,borderColor:'#ECECF4',borderRadius:15,padding:13,marginBottom:10},reminderTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:12},reminderTitle:{fontSize:13,fontWeight:'800',color:'#202B45'},fields:{flexDirection:'row',gap:10},field:{flex:1},labelSmall:{fontSize:10,color:'#929BAD',fontWeight:'700',marginBottom:5},inputSmall:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#ECECF4',borderRadius:10,padding:10,color:'#202B45'},
   addReminder:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,borderWidth:1,borderColor:'#D9DEEA',borderStyle:'dashed',borderRadius:13,padding:13,marginTop:2},addReminderText:{fontSize:13,fontWeight:'800',color:'#6559E8'},note:{fontSize:11,lineHeight:17,color:'#929BAD',marginTop:18},
-  associations:{marginTop:24},associationTitle:{fontSize:13,fontWeight:'800',color:'#202B45'},associationRow:{minHeight:58,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#fff',borderWidth:1,borderColor:'#ECECF4',borderRadius:14,paddingHorizontal:13,marginTop:13},associationRowDisabled:{opacity:0.85},associationText:{flex:1,minWidth:0},listChoices:{flexDirection:'row',flexWrap:'wrap',gap:8,marginTop:11},listChoice:{borderWidth:1,borderColor:'#E2E6EF',borderRadius:12,backgroundColor:'#fff',paddingHorizontal:13,paddingVertical:9},listChoiceSelected:{backgroundColor:'#F0EEFF',borderColor:'#6559E8'},listChoiceText:{fontSize:12,fontWeight:'700',color:'#758096'},listChoiceTextSelected:{color:'#6559E8'},eventTiming:{backgroundColor:'#F3F5FF',borderWidth:1,borderColor:'#E0E5FF',borderRadius:17,padding:14,marginTop:12,marginBottom:15},eventTimingHeader:{flexDirection:'row',alignItems:'center',gap:9},eventDescription:{fontSize:11,lineHeight:16,color:'#758096',marginTop:9},leadDaysRow:{flexDirection:'row',alignItems:'center',marginTop:13,gap:7},leadDaysLabel:{fontSize:12,fontWeight:'700',color:'#202B45'},stepper:{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:10,borderWidth:1,borderColor:'#E0E5FF'},stepButton:{width:34,height:34,alignItems:'center',justifyContent:'center'},stepValue:{minWidth:36,textAlign:'center',fontSize:13,fontWeight:'800',color:'#202B45'},leadDaysAfter:{fontSize:12,color:'#758096'},save:{backgroundColor:'#6559E8',borderRadius:14,alignItems:'center',padding:15,marginTop:24},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},disabled:{opacity:.5}
+  associations:{marginTop:24},associationTitle:{fontSize:13,fontWeight:'800',color:'#202B45'},associationRow:{minHeight:58,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#fff',borderWidth:1,borderColor:'#ECECF4',borderRadius:14,paddingHorizontal:13,marginTop:13},associationRowDisabled:{opacity:0.85},associationText:{flex:1,minWidth:0},associateButton:{paddingHorizontal:12,paddingVertical:9,borderRadius:10,backgroundColor:'#F0EEFF'},associateButtonText:{fontSize:12,fontWeight:'800',color:'#6559E8'},modalOverlay:{flex:1,backgroundColor:'rgba(20,30,50,.42)',justifyContent:'center',padding:22},listPicker:{maxHeight:'75%',backgroundColor:'#fff',borderRadius:20,padding:17},pickerHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:15},pickerTitle:{fontSize:17,fontWeight:'800',color:'#202B45'},listSearchBox:{height:46,flexDirection:'row',alignItems:'center',gap:9,paddingHorizontal:12,backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#ECECF4',borderRadius:12},listSearchInput:{flex:1,color:'#202B45',fontSize:14},listResults:{marginTop:10},listResult:{minHeight:49,flexDirection:'row',alignItems:'center',gap:10,borderBottomWidth:1,borderBottomColor:'#F0F1F5'},listResultText:{flex:1,color:'#202B45',fontSize:14,fontWeight:'700'},noLists:{padding:18,textAlign:'center',color:'#929BAD',fontSize:13},removeAssociation:{alignItems:'center',paddingTop:14},removeAssociationText:{color:'#B34B58',fontWeight:'800',fontSize:13},eventTiming:{backgroundColor:'#F3F5FF',borderWidth:1,borderColor:'#E0E5FF',borderRadius:17,padding:14,marginTop:12,marginBottom:15},eventTimingHeader:{flexDirection:'row',alignItems:'center',gap:9},eventDescription:{fontSize:11,lineHeight:16,color:'#758096',marginTop:9},leadDaysRow:{flexDirection:'row',alignItems:'center',marginTop:13,gap:7},leadDaysLabel:{fontSize:12,fontWeight:'700',color:'#202B45'},stepper:{flexDirection:'row',alignItems:'center',backgroundColor:'#FFFFFF',borderRadius:10,borderWidth:1,borderColor:'#E0E5FF'},stepButton:{width:34,height:34,alignItems:'center',justifyContent:'center'},stepValue:{minWidth:36,textAlign:'center',fontSize:13,fontWeight:'800',color:'#202B45'},leadDaysAfter:{fontSize:12,color:'#758096'},save:{backgroundColor:'#6559E8',borderRadius:14,alignItems:'center',padding:15,marginTop:24},saveText:{color:'#fff',fontSize:14,fontWeight:'800'},disabled:{opacity:.5}
 });
