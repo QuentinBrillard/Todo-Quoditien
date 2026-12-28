@@ -172,11 +172,17 @@ export default function HomeScreen() {
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.done }}
                 accessibilityLabel={item.done ? 'Marquer comme à faire' : 'Marquer comme terminée'}
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
-                {item.done ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
+                {item.done ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
               </Pressable>
-              <Pressable style={styles.taskTitlePressable} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}><Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text></Pressable>
+              <Pressable style={styles.taskTitlePressable} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}>
+                <Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text>
+                <View style={styles.taskMetaRow}>
+                  <Text style={styles.taskAge}>Depuis {Math.max(1, Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000) + 1)} j</Text>
+                  {item.event_title ? <Text numberOfLines={1} style={styles.taskEvent}>· {item.event_title}</Text> : null}
+                </View>
+              </Pressable>
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
-                <Ionicons name="close" size={21} color="#A1A9B8" />
+                <Ionicons name="close" size={19} color="#A1A9B8" />
               </Pressable>
             </View>
           )}
@@ -218,12 +224,15 @@ const styles = StyleSheet.create({
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: '#202B45', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
-  task: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, paddingVertical: 15, paddingHorizontal: 16, shadowColor: '#29314B', shadowOpacity: 0.045, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  task: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 13, shadowColor: '#29314B', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
-  check: { width: 29, height: 29, borderRadius: 10, borderWidth: 2, borderColor: '#AEB6C7', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  check: { width: 25, height: 25, borderRadius: 8, borderWidth: 1.8, borderColor: '#AEB6C7', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
-  taskTitlePressable: { flex: 1, minHeight: 36, justifyContent: 'center' },
-  taskTitle: { color: '#202B45', fontSize: 16, fontWeight: '700' },
+  taskTitlePressable: { flex: 1, minHeight: 40, justifyContent: 'center', paddingVertical: 2 },
+  taskTitle: { color: '#202B45', fontSize: 15, fontWeight: '700' },
+  taskMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3, minWidth: 0 },
+  taskAge: { color: '#929BAD', fontSize: 10, fontWeight: '700' },
+  taskEvent: { flex: 1, color: '#6559E8', fontSize: 10, fontWeight: '700' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
