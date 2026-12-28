@@ -244,7 +244,7 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT id, title, day, done, created_at, completed_at, event_id, list_id, event_lead_days FROM tasks WHERE day = ? ORDER BY done ASC, id ASC',
+    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY t.done ASC, t.id ASC',
     day
   );
   return rows.map(row => ({ ...row, done: row.done === 1 }));
