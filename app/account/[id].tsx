@@ -27,14 +27,14 @@ export default function AccountScreen(){
  return <SafeAreaView style={s.safe}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
   <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={22} color="#202B45"/></Pressable><View style={{flex:1}}><Text style={s.eyebrow}>ESPACE · COMPTE</Text><Text style={s.title}>{account.name}</Text></View></View>
   <Text style={s.section}>Salaires nets mensuels</Text><View style={s.card}>
-   <TextInput value={personA} onChangeText={setPersonA} style={s.input} placeholder="Personne A"/><TextInput value={salaryA} onChangeText={setSalaryA} keyboardType="decimal-pad" style={s.input} placeholder="Salaire net A (€)"/>
-   <TextInput value={personB} onChangeText={setPersonB} style={s.input} placeholder="Personne B"/><TextInput value={salaryB} onChangeText={setSalaryB} keyboardType="decimal-pad" style={s.input} placeholder="Salaire net B (€)"/>
+   <TextInput value={personA} onChangeText={setPersonA} style={s.input} placeholder="Personne A" placeholderTextColor="#758096"/><TextInput value={salaryA} onChangeText={setSalaryA} keyboardType="decimal-pad" style={s.input} placeholder="Salaire net A (€)" placeholderTextColor="#758096"/>
+   <TextInput value={personB} onChangeText={setPersonB} style={s.input} placeholder="Personne B" placeholderTextColor="#758096"/><TextInput value={salaryB} onChangeText={setSalaryB} keyboardType="decimal-pad" style={s.input} placeholder="Salaire net B (€)" placeholderTextColor="#758096"/>
    <View style={s.ratios}><View style={{flex:1}}><Text style={s.muted}>{personA}: {(ratioA*100).toFixed(2)} %</Text><Text style={s.ratio}>{money(a)}</Text></View><View style={{flex:1}}><Text style={s.muted}>{personB}: {(ratioB*100).toFixed(2)} %</Text><Text style={s.ratio}>{money(b)}</Text></View></View>
    <Pressable onPress={saveSalaries} style={s.primary}><Text style={s.primaryText}>Enregistrer les salaires</Text></Pressable>
   </View>
   <Text style={s.section}>Ajouter une dépense commune</Text><View style={s.card}>
-   <TextInput value={title} onChangeText={setTitle} style={s.input} placeholder="Ex. Loyer, courses, électricité"/>
-   <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" style={s.input} placeholder="Montant en €"/>
+   <TextInput value={title} onChangeText={setTitle} style={s.input} placeholder="Ex. Loyer, courses, électricité" placeholderTextColor="#758096"/>
+   <TextInput value={amount} onChangeText={setAmount} keyboardType="decimal-pad" style={s.input} placeholder="Montant en €" placeholderTextColor="#758096"/>
    <View style={s.sources}>{([{v:'shared',t:'Compte commun'},{v:'personal_a',t:personA},{v:'personal_b',t:personB}] as const).map(x=><Pressable key={x.v} onPress={()=>setSource(x.v)} style={[s.source,source===x.v&&s.sourceOn]}><Text style={[s.sourceText,source===x.v&&s.sourceTextOn]}>{x.t}</Text></Pressable>)}</View>
    <Pressable disabled={busy||!title.trim()||parse(amount)<=0} onPress={add} style={[s.primary,(!title.trim()||parse(amount)<=0)&&{opacity:.45}]}><Text style={s.primaryText}>Ajouter la dépense</Text></Pressable>
   </View>
