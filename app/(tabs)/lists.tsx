@@ -64,7 +64,7 @@ export default function SpacesTabScreen() {
   }
 
   return <SafeAreaView style={s.safe}>
-    <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
       <View style={s.header}><View style={s.heading}><Text style={s.title}>Espaces</Text><Text style={s.subtitle}>Listes et tableaux au même endroit</Text></View><View style={s.headerActions}><ProfileButton/><Pressable onPress={() => openCreate('list')} style={s.addButton}><Ionicons name="add" size={25} color="#fff"/></Pressable></View></View>
       <View style={s.createRow}>
         <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={18} color="#6559E8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
