@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -170,7 +170,8 @@ export default function AgendaScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <KeyboardAvoidingView style={styles.keyboardAvoid} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><ProfileButton /></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
@@ -330,6 +331,7 @@ export default function AgendaScreen() {
           </View>
         ) : null}
       </ScrollView>
+      </KeyboardAvoidingView>
 
       <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => { setEventModal(false); setEditingEvent(null); }}>
         <View style={styles.modalBackdrop}>
@@ -390,6 +392,7 @@ export default function AgendaScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F7F7FC' },
+  keyboardAvoid: { flex: 1 },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   title: { flex: 1, color: '#202B45', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
