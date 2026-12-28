@@ -172,13 +172,13 @@ export default function TaskDetailScreen() {
             </View>
             <View style={styles.listSearchBox}>
               <Ionicons name="search-outline" size={18} color="#929BAD" />
-              <TextInput value={listSearch} onChangeText={setListSearch} placeholder="Rechercher une liste ou un tableau…" placeholderTextColor="#A0A8B7" style={styles.listSearchInput} autoFocus />
+              <TextInput value={listSearch} onChangeText={setListSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={styles.listSearchInput} autoFocus />
             </View>
             <ScrollView keyboardShouldPersistTaps="handled" style={styles.listResults}>
               <Text style={styles.pickerSection}>LISTES</Text>
               {lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).map(item => (
                 <Pressable key={`list-${item.id}`} style={styles.listResult} onPress={async () => {
-                  try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, 'list', item.id); setListId(item.id); setTableId(null); setListPickerVisible(false); }
+                  try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, 'list', item.id); setListId(item.id); setTableId(null); setAccountId(null); setListPickerVisible(false); }
                   catch (error) { Alert.alert('Association impossible', error instanceof Error ? error.message : 'La liste n’a pas pu être associée.'); }
                 }}>
                   <Ionicons name="list-outline" size={18} color="#6559E8" /><Text style={styles.listResultText}>{item.name}</Text>
@@ -188,7 +188,7 @@ export default function TaskDetailScreen() {
               <Text style={styles.pickerSection}>TABLEAUX</Text>
               {tables.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).map(item => (
                 <Pressable key={`table-${item.id}`} style={styles.listResult} onPress={async () => {
-                  try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, 'table', item.id); setTableId(item.id); setListId(null); setListPickerVisible(false); }
+                  try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, 'table', item.id); setTableId(item.id); setListId(null); setAccountId(null); setListPickerVisible(false); }
                   catch (error) { Alert.alert('Association impossible', error instanceof Error ? error.message : 'Le tableau n’a pas pu être associé.'); }
                 }}>
                   <Ionicons name="grid-outline" size={18} color="#287F91" /><Text style={styles.listResultText}>{item.name}</Text>
