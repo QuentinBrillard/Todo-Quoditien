@@ -3,7 +3,7 @@ import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, T
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Task, addTask, deleteTask, getDailyCycle, getTaskReminders, getTasksForToday, openBonjourCycle, setTaskDone } from '../../src/database';
+import { CalendarEvent, Task, addTask, deleteTask, getDailyCycle, getEventsForDay, getTaskReminders, getTasksForToday, openBonjourCycle, setTaskDone } from '../../src/database';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
@@ -21,6 +21,7 @@ export default function HomeScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
   const [locked, setLocked] = useState(false);
@@ -51,8 +52,12 @@ export default function HomeScreen() {
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
     setLocked(cycle.locked);
-    const rows = await getTasksForToday(db, currentDay);
+    const [rows, dayEvents] = await Promise.all([
+      getTasksForToday(db, currentDay),
+      getEventsForDay(db, currentDay),
+    ]);
     setTasks(rows);
+    setEvents(dayEvents);
     setLoading(false);
   }, [db, router]);
 
@@ -112,6 +117,28 @@ export default function HomeScreen() {
                   <Text style={styles.mantraText}>{dailyMantra}</Text>
                 </View>
               </View>
+              <View style={styles.agendaSection}>
+                <View style={styles.agendaHeadingRow}>
+                  <Text style={styles.agendaHeading}>Agenda du jour</Text>
+                  <Text style={styles.agendaCount}>{events.length} événement{events.length > 1 ? 's' : ''}</Text>
+                </View>
+                {events.length ? events.map(event => (
+                  <View key={event.id} style={styles.agendaItem}>
+                    <View style={[
+                      styles.agendaMarker,
+                      event.source === 'school' ? styles.agendaSchool : event.source === 'personal' ? styles.agendaPersonal : styles.agendaFrench,
+                    ]} />
+                    <View style={styles.agendaDetails}>
+                      <Text style={styles.agendaTitle}>{event.title}</Text>
+                      <Text style={styles.agendaMeta}>
+                        {event.start_time ? event.start_time : 'Toute la journée'}
+                        {event.end_date && event.end_date > event.date ? ' · Événement sur plusieurs jours' : ''}
+                      </Text>
+                    </View>
+                    <Ionicons name="calendar-outline" size={17} color="#929BAD" />
+                  </View>
+                )) : <Text style={styles.agendaEmpty}>Aucun événement prévu aujourd’hui.</Text>}
+              </View>
               <View style={styles.tasksHeader}>
                 <Text style={styles.tasksHeading}>Tâches du jour</Text>
                 {locked ? <Text style={styles.lockedLabel}>Journée clôturée</Text> : null}
@@ -170,6 +197,19 @@ const styles = StyleSheet.create({
   mantraText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
 
   list: { paddingTop: 8, paddingBottom: 24, gap: 12 },
+  agendaSection: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 17, padding: 14, marginTop: 14 },
+  agendaHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  agendaHeading: { color: '#202B45', fontSize: 16, fontWeight: '800' },
+  agendaCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
+  agendaItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: '#F1F2F6' },
+  agendaMarker: { width: 4, height: 31, borderRadius: 3 },
+  agendaSchool: { backgroundColor: '#E5A33B' },
+  agendaPersonal: { backgroundColor: '#27A66F' },
+  agendaFrench: { backgroundColor: '#6559E8' },
+  agendaDetails: { flex: 1, minWidth: 0 },
+  agendaTitle: { color: '#26334B', fontSize: 13, fontWeight: '700' },
+  agendaMeta: { color: '#929BAD', fontSize: 10, marginTop: 3 },
+  agendaEmpty: { color: '#929BAD', fontSize: 12, paddingVertical: 5 },
   tasksHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
   tasksHeading: { color: '#202B45', fontSize: 20, fontWeight: '800' },
   lockedLabel: { color: '#27A66F', fontSize: 11, fontWeight: '700' },
