@@ -95,7 +95,7 @@ export default function AgendaScreen() {
       } else {
         const createdIds = await addEvent(db, title, startDate, time || null, newEventEndDate.trim() || null, recurrence);
         if (selectedEventTypeId !== null) {
-          for (const eventId of createdIds) await applyEventTypeTemplateToEvent(db, selectedEventTypeId, eventId, startDate);
+          for (const eventId of createdIds) await applyEventTypeTemplateToEvent(db, selectedEventTypeId, eventId);
         }
       }
       setSelectedDate(startDate);
