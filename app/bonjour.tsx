@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getEventsForDay, getOpenTasksBeforeDay, getRolledOverTasksForDay, getTasksForDay, openBonjourCycle, Task, CalendarEvent } from '../src/database';
+import { getEventsForDay, getRolledOverTasksForDay, getTasksForDay, openBonjourCycle, Task, CalendarEvent } from '../src/database';
 import { getDailyMantra } from '../src/mantras';
 
 const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}';
@@ -30,25 +30,25 @@ export default function BonjourScreen() {
     (async () => {
       setReady(false);
       setError(null);
-      const [previousTasks, pendingBefore] = await Promise.all([
-        getTasksForDay(db, yesterday),
-        getOpenTasksBeforeDay(db, today),
-      ]);
+      // Lire le bilan d'hier avant le report automatique des tâches.
+      const previousTasks = await getTasksForDay(db, yesterday);
+      // Le report est idempotent : une seule ouverture effective par jour.
       const count = await openBonjourCycle(db, today);
-      const rolled = await getRolledOverTasksForDay(db, today);
-      const [currentTasks, currentEvents] = await Promise.all([
+      // Les données du jour sont chargées ensemble après le report.
+      const [rolled, currentTasks, currentEvents] = await Promise.all([
+        getRolledOverTasksForDay(db, today),
         getTasksForDay(db, today),
         getEventsForDay(db, today),
       ]);
       if (cancelled) return;
       setYesterdayTasks(previousTasks);
-      setMovedTasks(rolled.length ? rolled : pendingBefore);
+      setMovedTasks(rolled);
       setMoved(rolled.length || count);
       setTasks(currentTasks);
       setEvents(currentEvents);
       setReady(true);
       opacity.setValue(0);
-      const sequence = (rolled.length ? rolled : pendingBefore).map(task => {
+      const sequence = rolled.map(task => {
         const value = new Animated.Value(0);
         rowAnimations[task.id] = value;
         return Animated.timing(value, { toValue: 1, duration: 420, useNativeDriver: true });
