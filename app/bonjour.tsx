@@ -67,7 +67,7 @@ export default function BonjourScreen() {
   const movedSummary = moved === 0 ? 'Aucune tâche à reporter.' : moved + ' tâche' + (moved > 1 ? 's' : '') + ' rejoint' + (moved > 1 ? 'ent' : '') + ' ta journée.';
 
   return <SafeAreaView style={s.safe}>
-    <ScrollView contentContainerStyle={s.container}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container}>
       <View style={s.sun}><Ionicons name="sunny" size={34} color="#E6A23C"/></View>
       <Text style={s.eyebrow}>UN NOUVEAU JOUR</Text>
       <Text style={s.title}>Bonjour !</Text>
