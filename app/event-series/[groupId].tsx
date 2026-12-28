@@ -63,7 +63,7 @@ export default function EventSeriesScreen() {
 
   const frequency = series.recurrence_frequency === 'weekly' ? 'Chaque semaine' : series.recurrence_frequency === 'monthly' ? 'Chaque mois' : 'Chaque année';
   return <SafeAreaView style={styles.safe}>
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={22} color="#202B45"/></Pressable>
         <Text style={styles.headerTitle}>Gérer la série</Text>
