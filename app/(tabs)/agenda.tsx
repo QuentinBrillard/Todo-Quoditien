@@ -170,7 +170,7 @@ export default function AgendaScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><ProfileButton /></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
@@ -327,7 +327,7 @@ export default function AgendaScreen() {
 
       <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => { setEventModal(false); setEditingEvent(null); }}>
         <View style={styles.modalBackdrop}>
-          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
               <Text style={styles.modalTitle}>{editingEvent ? 'Modifier l’événement' : 'Nouvel événement'}</Text>
               <Text style={styles.modalDate}>Choisis les dates de l’événement</Text>
