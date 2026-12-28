@@ -25,7 +25,7 @@ export default function AccountScreen(){
  async function add(){if(!title.trim()||parse(amount)<=0)return;setBusy(true);try{await addCoupleExpense(db,accountId,month,title,parse(amount),source);setTitle('');setAmount('');await refresh();}catch{Alert.alert('Erreur','Dépense non ajoutée.');}finally{setBusy(false);}}
  function changeMonth(delta:number){const d=new Date(month+'-15T12:00:00');d.setMonth(d.getMonth()+delta);setMonth(monthKey(d));}
  if(!account)return <SafeAreaView style={s.safe}><Text style={s.muted}>Chargement du compte…</Text></SafeAreaView>;
- return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+ return <SafeAreaView style={s.safe}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
   <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={22} color="#202B45"/></Pressable><View style={{flex:1}}><Text style={s.eyebrow}>ESPACE · COMPTE</Text><Text style={s.title}>{account.name}</Text></View></View>
   <View style={s.month}><Pressable onPress={()=>changeMonth(-1)}><Ionicons name="chevron-back" size={22} color="#6559E8"/></Pressable><Text style={s.monthText}>{new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric'}).format(new Date(month+'-15T12:00:00'))}</Text><Pressable onPress={()=>changeMonth(1)}><Ionicons name="chevron-forward" size={22} color="#6559E8"/></Pressable></View>
   <Text style={s.section}>Salaires nets mensuels</Text><View style={s.card}>
