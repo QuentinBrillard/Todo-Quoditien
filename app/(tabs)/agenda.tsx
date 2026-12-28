@@ -188,6 +188,7 @@ export default function AgendaScreen() {
               const dayEvents = events.filter(event => event.date <= key && (event.end_date || event.date) >= key);
               const count = dayEvents.length;
               const rangeEvent = dayEvents.find(event => !!event.end_date && event.end_date > event.date);
+              const overlayEvent = rangeEvent ? dayEvents.find(event => event.id !== rangeEvent.id) : undefined;
               const selected = selectedDate === key;
               const today = key === keyFor(new Date());
               return (
@@ -203,6 +204,7 @@ export default function AgendaScreen() {
                       (rangeEvent.end_date || rangeEvent.date) === key && styles.rangeEnd,
                     ]}>
                       {rangeEvent.date === key ? <Text numberOfLines={1} style={styles.rangeText}>{rangeEvent.title}</Text> : null}
+                      {overlayEvent ? <View style={[styles.rangeMarker, overlayEvent.source === 'french' ? styles.rangeMarkerBlue : styles.rangeMarkerGreen]} /> : null}
                     </View>
                   ) : (
                     <View style={styles.dots}>
@@ -404,7 +406,10 @@ const styles = StyleSheet.create({
   eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
   eventDotSelected: { backgroundColor: '#fff' },
   moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
-  rangePill: { width: '100%', height: 10, marginTop: 2, justifyContent: 'center', overflow: 'hidden' },
+  rangePill: { width: '100%', height: 10, marginTop: 2, justifyContent: 'center', overflow: 'visible', position: 'relative' },
+  rangeMarker: { position: 'absolute', width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#FFFFFF', top: 1.5, left: '50%', marginLeft: -3.5, zIndex: 2 },
+  rangeMarkerGreen: { backgroundColor: '#27A66F' },
+  rangeMarkerBlue: { backgroundColor: '#6559E8' },
   rangeStart: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5, paddingLeft: 3 },
   rangeEnd: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
   rangeSchool: { backgroundColor: '#E5A33B' }, rangePersonal: { backgroundColor: '#27A66F' },
