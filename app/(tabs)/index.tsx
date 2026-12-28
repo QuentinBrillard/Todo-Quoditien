@@ -130,10 +130,11 @@ export default function HomeScreen() {
                     ]} />
                     <View style={styles.agendaDetails}>
                       <Text style={styles.agendaTitle}>{event.title}</Text>
-                      <Text style={styles.agendaMeta}>
-                        {event.start_time ? event.start_time : 'Toute la journée'}
-                        {event.end_date && event.end_date > event.date ? ' · Événement sur plusieurs jours' : ''}
-                      </Text>
+                      {event.start_time ? (
+                        <Text style={styles.agendaMeta}>
+                          {event.start_time}{event.end_time ? ' – ' + event.end_time : ''}
+                        </Text>
+                      ) : null}
                     </View>
                     <Ionicons name="calendar-outline" size={17} color="#929BAD" />
                   </View>
