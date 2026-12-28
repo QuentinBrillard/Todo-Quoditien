@@ -99,6 +99,7 @@ export default function HomeScreen() {
       <View style={styles.container}>
         <FlatList
           data={tasks}
+          showsVerticalScrollIndicator={false}
           keyExtractor={item => String(item.id)}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
