@@ -10,6 +10,7 @@ export type Task = {
   event_id: number | null;
   list_id: number | null;
   table_id?: number | null;
+  account_id?: number | null;
   event_lead_days?: number;
   event_title?: string | null;
   event_date?: string | null;
@@ -115,6 +116,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   if (!taskSpaceColumns.some(column => column.name === 'table_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN table_id INTEGER REFERENCES space_tables(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_table_idx ON tasks(table_id)');
+  const taskAccountColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!taskAccountColumns.some(column => column.name === 'account_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN account_id INTEGER REFERENCES couple_accounts(id) ON DELETE SET NULL');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_account_idx ON tasks(account_id)');
   const eventColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
   if (!eventColumns.some(column => column.name === 'end_date')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN end_date TEXT');
   const eventColumnsAfterRange = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
@@ -395,7 +399,7 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 }
 
 export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
-  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.table_id, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
+  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.table_id, t.account_id, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
   return row ? { ...row, done: row.done === 1 } : null;
 }
 
@@ -475,18 +479,22 @@ export async function setTaskEventLeadDays(db: SQLiteDatabase, taskId: number, d
   await db.runAsync('UPDATE tasks SET event_lead_days = ?, day = ? WHERE id = ?', safeDays, startDay < today ? today : startDay, taskId);
 }
 
-export async function setTaskSpace(db: SQLiteDatabase, taskId: number, spaceType: 'list' | 'table' | null, spaceId: number | null) {
+export async function setTaskSpace(db: SQLiteDatabase, taskId: number, spaceType: 'list' | 'table' | 'account' | null, spaceId: number | null) {
   const task = await getTaskById(db, taskId);
   if (task) await assertDayEditable(db, task.day);
   if (spaceType === 'list' && spaceId !== null) {
     const exists = await db.getFirstAsync<{ id: number }>('SELECT id FROM task_lists WHERE id = ?', spaceId);
     if (!exists) throw new Error('Cette liste n’existe plus.');
   }
+  if (spaceType === 'account' && spaceId !== null) {
+    const exists = await db.getFirstAsync<{ id: number }>('SELECT id FROM couple_accounts WHERE id = ?', spaceId);
+    if (!exists) throw new Error('Ce compte n’existe plus.');
+  }
   if (spaceType === 'table' && spaceId !== null) {
     const exists = await db.getFirstAsync<{ id: number }>('SELECT id FROM space_tables WHERE id = ?', spaceId);
     if (!exists) throw new Error('Ce tableau n’existe plus.');
   }
-  await db.runAsync('UPDATE tasks SET list_id = ?, table_id = ? WHERE id = ?', spaceType === 'list' ? spaceId : null, spaceType === 'table' ? spaceId : null, taskId);
+  await db.runAsync('UPDATE tasks SET list_id = ?, table_id = ?, account_id = ? WHERE id = ?', spaceType === 'list' ? spaceId : null, spaceType === 'table' ? spaceId : null, spaceType === 'account' ? spaceId : null, taskId);
 }
 
 export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
