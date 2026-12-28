@@ -49,6 +49,13 @@ export default function NotificationsScreen() {
  <Text style={styles.timeLabel}>Heure de Bonne nuit</Text><TimeWheelPicker value={nightTime} onChange={setNightTime} label="Heure de Bonne nuit" />
  <Pressable disabled={saving} onPress={saveRoutine} style={styles.save}><Text style={styles.saveText}>{saving?'Programmation…':'Enregistrer les horaires'}</Text></Pressable></View>
  <View style={[styles.card,{marginTop:15}]}>
+ <Text style={styles.heading}>Rituel du matin</Text>
+ <Text style={styles.hint}>Tu peux afficher le bilan Bonjour à tout moment, même si la notification automatique n’est pas arrivée.</Text>
+ <Pressable onPress={()=>router.push('/bonjour')} style={[styles.save,{marginTop:13}]}>
+ <Ionicons name="sunny-outline" size={18} color="#fff"/><Text style={styles.saveText}>Afficher Bonjour</Text>
+ </Pressable>
+ </View>
+ <View style={[styles.card,{marginTop:15}]}>
  <Text style={styles.heading}>Tester les notifications</Text>
  <Text style={styles.hint}>Envoie immédiatement une notification sur cet appareil pour vérifier les autorisations et l’affichage.</Text>
  <Pressable disabled={testing} onPress={testNotification} style={[styles.save,{marginTop:13,opacity:testing?0.65:1}]}>
