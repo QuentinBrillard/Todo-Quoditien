@@ -9,6 +9,7 @@ export type Task = {
   completed_at: string | null;
   event_id: number | null;
   list_id: number | null;
+  table_id?: number | null;
   event_lead_days?: number;
   event_title?: string | null;
   event_date?: string | null;
@@ -107,7 +108,10 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   if (!eventTaskColumns.some(column => column.name === 'event_lead_days')) await db.execAsync('ALTER TABLE tasks ADD COLUMN event_lead_days INTEGER NOT NULL DEFAULT 0');
   const taskColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!taskColumns.some(column => column.name === 'list_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN list_id INTEGER REFERENCES task_lists(id) ON DELETE SET NULL');
+  const taskSpaceColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!taskSpaceColumns.some(column => column.name === 'table_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN table_id INTEGER REFERENCES space_tables(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_table_idx ON tasks(table_id)');
   const eventColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
   if (!eventColumns.some(column => column.name === 'end_date')) await db.execAsync('ALTER TABLE calendar_events ADD COLUMN end_date TEXT');
   const eventColumnsAfterRange = await db.getAllAsync<{ name: string }>('PRAGMA table_info(calendar_events)');
@@ -388,7 +392,7 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 }
 
 export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
-  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
+  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.table_id, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
   return row ? { ...row, done: row.done === 1 } : null;
 }
 
@@ -441,6 +445,11 @@ export async function deleteTaskList(db: SQLiteDatabase, id: number) {
   await db.runAsync('DELETE FROM task_lists WHERE id = ?', id);
 }
 
+export async function getTasksForTable(db: SQLiteDatabase, tableId: number): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>('SELECT id, title, day, done, created_at, completed_at, event_id, list_id, table_id FROM tasks WHERE table_id = ? ORDER BY done ASC, day ASC, id ASC', tableId);
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
 export async function getTasksForList(db: SQLiteDatabase, listId: number): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
     'SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE list_id = ? ORDER BY done ASC, day ASC, id ASC',
@@ -463,14 +472,24 @@ export async function setTaskEventLeadDays(db: SQLiteDatabase, taskId: number, d
   await db.runAsync('UPDATE tasks SET event_lead_days = ?, day = ? WHERE id = ?', safeDays, startDay < today ? today : startDay, taskId);
 }
 
+export async function setTaskSpace(db: SQLiteDatabase, taskId: number, spaceType: 'list' | 'table' | null, spaceId: number | null) {
+  const task = await getTaskById(db, taskId);
+  if (task) await assertDayEditable(db, task.day);
+  if (spaceType === 'list' && spaceId !== null) {
+    const exists = await db.getFirstAsync<{ id: number }>('SELECT id FROM task_lists WHERE id = ?', spaceId);
+    if (!exists) throw new Error('Cette liste n’existe plus.');
+  }
+  if (spaceType === 'table' && spaceId !== null) {
+    const exists = await db.getFirstAsync<{ id: number }>('SELECT id FROM space_tables WHERE id = ?', spaceId);
+    if (!exists) throw new Error('Ce tableau n’existe plus.');
+  }
+  await db.runAsync('UPDATE tasks SET list_id = ?, table_id = ? WHERE id = ?', spaceType === 'list' ? spaceId : null, spaceType === 'table' ? spaceId : null, taskId);
+}
+
 export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: number | null) {
   const task = await getTaskById(db, taskId);
   if (task) await assertDayEditable(db, task.day);
-  if (listId !== null) {
-    const list = await db.getFirstAsync<{ id: number }>('SELECT id FROM task_lists WHERE id = ?', listId);
-    if (!list) throw new Error('Cette liste n’existe plus.');
-  }
-  await db.runAsync('UPDATE tasks SET list_id = ? WHERE id = ?', listId, taskId);
+  await setTaskSpace(db, taskId, listId === null ? null : 'list', listId);
 }
 
 export async function getTaskReminders(db: SQLiteDatabase, taskId: number): Promise<TaskReminder[]> {
