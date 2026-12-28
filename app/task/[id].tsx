@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, getSpaceTables, setTaskEventLeadDays, setTaskSpace, SpaceTable, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
+import { addTaskReminder, assertDayEditable, clearTaskReminders, deleteTask, getTaskById, getTaskLists, getTaskReminders, getSpaceTables, getCoupleAccounts, CoupleAccount, setTaskEventLeadDays, setTaskSpace, SpaceTable, TaskList, TaskReminder, updateTaskTitle } from '../../src/database';
 import { cancelTaskNotifications, scheduleTaskNotification } from '../../src/notifications';
 import { TimeWheelPicker } from '../../src/components/TimeWheelPicker';
 import { CalendarDatePicker } from '../../src/components/CalendarDatePicker';
@@ -23,6 +23,8 @@ export default function TaskDetailScreen() {
   const [listId, setListId] = useState<number | null>(null);
   const [tableId, setTableId] = useState<number | null>(null);
   const [tables, setTables] = useState<SpaceTable[]>([]);
+  const [accounts, setAccounts] = useState<CoupleAccount[]>([]);
+  const [accountId, setAccountId] = useState<number | null>(null);
   const [listPickerVisible, setListPickerVisible] = useState(false);
   const [listSearch, setListSearch] = useState('');
   const [eventLeadDays, setEventLeadDays] = useState(0);
@@ -40,11 +42,13 @@ export default function TaskDetailScreen() {
       const task = await getTaskById(db, taskId);
       if (!task) { Alert.alert('Tâche introuvable', 'Cette tâche n’existe plus.'); router.back(); return; }
       const rows = await getTaskReminders(db, taskId);
-      const [availableLists, availableTables] = await Promise.all([getTaskLists(db), getSpaceTables(db)]);
+      const [availableLists, availableTables, availableAccounts] = await Promise.all([getTaskLists(db), getSpaceTables(db), getCoupleAccounts(db)]);
       if (!active) return;
       setTitle(task.title);
       setLists(availableLists);
       setTables(availableTables);
+      setAccounts(availableAccounts);
+      setAccountId(task.account_id ?? null);
       setTableId(task.table_id ?? null);
       setListId(task.list_id ?? null);
       setEventLeadDays(task.event_lead_days ?? 0);
@@ -81,7 +85,7 @@ export default function TaskDetailScreen() {
       await cancelTaskNotifications(savedReminders.map(row => row.notification_id));
       await clearTaskReminders(db, taskId);
       await updateTaskTitle(db, taskId, cleanTitle);
-      await setTaskSpace(db, taskId, listId !== null ? 'list' : tableId !== null ? 'table' : null, listId ?? tableId);
+      await setTaskSpace(db, taskId, listId !== null ? 'list' : tableId !== null ? 'table' : accountId !== null ? 'account' : null, listId ?? tableId ?? accountId);
       if (hasEvent) await setTaskEventLeadDays(db, taskId, eventLeadDays);
       let permissionMissing = false;
       for (const item of parsed) {
@@ -146,13 +150,13 @@ export default function TaskDetailScreen() {
               <View style={styles.leadDaysRow}><Text style={styles.leadDaysLabel}>Afficher</Text><View style={styles.stepper}><Pressable onPress={()=>setEventLeadDays(value=>Math.max(0,value-1))} style={styles.stepButton}><Ionicons name="remove" size={18} color="#6559E8"/></Pressable><Text style={styles.stepValue}>{eventLeadDays} j</Text><Pressable onPress={()=>setEventLeadDays(value=>Math.min(365,value+1))} style={styles.stepButton}><Ionicons name="add" size={18} color="#6559E8"/></Pressable></View><Text style={styles.leadDaysAfter}>avant l’événement</Text></View>
             </View> : null}
             <View style={styles.associationRow}>
-              <Ionicons name={listId !== null ? 'list-outline' : 'grid-outline'} size={19} color="#758096" />
-              <Pressable style={styles.associationText} disabled={listId === null && tableId === null} onPress={() => router.push(listId !== null ? `/space/${listId}` : `/table/${tableId}`)}>
-                <Text style={styles.associationTitle}>{listId !== null ? 'Liste associée' : tableId !== null ? 'Tableau associé' : 'Aucun espace associé'}</Text>
-                <Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || tables.find(item => item.id === tableId)?.name || 'Associe une liste ou un tableau'}</Text>
+              <Ionicons name={listId !== null ? 'list-outline' : tableId !== null ? 'grid-outline' : 'wallet-outline'} size={19} color="#758096" />
+              <Pressable style={styles.associationText} disabled={listId === null && tableId === null && accountId === null} onPress={() => router.push(listId !== null ? `/space/${listId}` : tableId !== null ? `/table/${tableId}` : `/account/${accountId}`)}>
+                <Text style={styles.associationTitle}>{listId !== null ? 'Liste associée' : tableId !== null ? 'Tableau associé' : accountId !== null ? 'Compte associé' : 'Aucun espace associé'}</Text>
+                <Text style={styles.hint}>{lists.find(item => item.id === listId)?.name || tables.find(item => item.id === tableId)?.name || accounts.find(item => item.id === accountId)?.name || 'Associe une liste, un tableau ou un compte'}</Text>
               </Pressable>
               <Pressable onPress={() => { setListSearch(''); setListPickerVisible(true); }} style={styles.associateButton}>
-                <Text style={styles.associateButtonText}>{listId !== null || tableId !== null ? 'Modifier' : 'Associer'}</Text>
+                <Text style={styles.associateButtonText}>{listId !== null || tableId !== null || accountId !== null ? 'Modifier' : 'Associer'}</Text>
               </Pressable>
             </View>
           </View>
@@ -191,15 +195,25 @@ export default function TaskDetailScreen() {
                   {tableId === item.id ? <Ionicons name="checkmark-circle" size={19} color="#6559E8" /> : <Ionicons name="chevron-forward" size={17} color="#A0A8B7" />}
                 </Pressable>
               ))}
-              {lists.length === 0 && tables.length === 0 ? <Text style={styles.noLists}>Aucun espace créé pour le moment.</Text> : null}
+              <Text style={styles.pickerSection}>COMPTES</Text>
+              {accounts.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).map(item => (
+                <Pressable key={`account-${item.id}`} style={styles.listResult} onPress={async () => {
+                  try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, 'account', item.id); setAccountId(item.id); setListId(null); setTableId(null); setAccountId(null); setListPickerVisible(false); }
+                  catch (error) { Alert.alert('Association impossible', error instanceof Error ? error.message : 'Le compte n’a pas pu être associé.'); }
+                }}>
+                  <Ionicons name="wallet-outline" size={18} color="#287F91" /><Text style={styles.listResultText}>{item.name}</Text>
+                  {accountId === item.id ? <Ionicons name="checkmark-circle" size={19} color="#6559E8" /> : <Ionicons name="chevron-forward" size={17} color="#A0A8B7" />}
+                </Pressable>
+              ))}
+              {lists.length === 0 && tables.length === 0 && accounts.length === 0 ? <Text style={styles.noLists}>Aucun espace créé pour le moment.</Text> : null}
             </ScrollView>
-            {listId !== null || tableId !== null ? <Pressable style={styles.removeAssociation} onPress={async () => {
+            {listId !== null || tableId !== null || accountId !== null ? <Pressable style={styles.removeAssociation} onPress={async () => {
               try { const currentTask = await getTaskById(db, taskId); if (currentTask) await assertDayEditable(db, currentTask.day); await setTaskSpace(db, taskId, null, null); setListId(null); setTableId(null); setListPickerVisible(false); }
               catch (error) { Alert.alert('Modification impossible', error instanceof Error ? error.message : 'L’association n’a pas pu être retirée.'); }
             }}><Text style={styles.removeAssociationText}>Retirer l’association</Text></Pressable> : null}
           </View>
         </View>
-      </Modal>>
+      </Modal>
     </SafeAreaView>
   );
 }
