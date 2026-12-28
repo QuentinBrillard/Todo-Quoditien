@@ -187,8 +187,11 @@ export default function AgendaScreen() {
             {days.map(({ date, key, inMonth }) => {
               const dayEvents = events.filter(event => event.date <= key && (event.end_date || event.date) >= key);
               const count = dayEvents.length;
-              const rangeEvent = dayEvents.find(event => !!event.end_date && event.end_date > event.date);
-              const overlayEvent = rangeEvent ? dayEvents.find(event => event.id !== rangeEvent.id) : undefined;
+              // Une seule bande par catégorie et par jour : jamais deux bandes orange/vertes/bleues superposées.
+              const rangeEvents = (['school', 'personal', 'french'] as const)
+                .map(source => dayEvents.find(event => event.source === source && !!event.end_date && event.end_date > event.date)
+                  || dayEvents.find(event => event.source === source))
+                .filter((event): event is CalendarEvent => !!event);
               const selected = selectedDate === key;
               const today = key === keyFor(new Date());
               return (
@@ -196,15 +199,16 @@ export default function AgendaScreen() {
                   <View style={[styles.dayCircle, selected && styles.daySelected, today && !selected && styles.dayToday]}>
                     <Text style={[styles.dayText, !inMonth && styles.dayOutside, selected && styles.daySelectedText]}>{date.getDate()}</Text>
                   </View>
-                  {rangeEvent ? (
-                    <View style={[
-                      styles.rangePill,
-                      rangeEvent.source === 'school' ? styles.rangeSchool : styles.rangePersonal,
-                      rangeEvent.date === key && styles.rangeStart,
-                      (rangeEvent.end_date || rangeEvent.date) === key && styles.rangeEnd,
-                    ]}>
-                      {rangeEvent.date === key ? <Text numberOfLines={1} style={styles.rangeText}>{rangeEvent.title}</Text> : null}
-                      {overlayEvent ? <View style={[styles.rangeMarker, overlayEvent.source === 'french' ? styles.rangeMarkerBlue : styles.rangeMarkerGreen]} /> : null}
+                  {rangeEvents.length > 0 ? (
+                    <View style={styles.rangeTracks}>
+                      {rangeEvents.map(event => (
+                        <View key={event.source} style={[
+                          styles.rangePill,
+                          event.source === 'school' ? styles.rangeSchool : event.source === 'personal' ? styles.rangePersonal : styles.rangeFrench,
+                          event.date === key && styles.rangeStart,
+                          (event.end_date || event.date) === key && styles.rangeEnd,
+                        ]} />
+                      ))}
                     </View>
                   ) : (
                     <View style={styles.dots}>
@@ -395,7 +399,7 @@ const styles = StyleSheet.create({
   monthTitle: { color: '#202B45', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
-  dayCell: { width: '14.2857%', minHeight: 55, alignItems: 'center', paddingTop: 2 },
+  dayCell: { width: '14.2857%', minHeight: 61, alignItems: 'center', paddingTop: 2 },
   dayCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   daySelected: { backgroundColor: '#6559E8' },
   dayToday: { borderWidth: 1.5, borderColor: '#6559E8' },
@@ -406,14 +410,13 @@ const styles = StyleSheet.create({
   eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
   eventDotSelected: { backgroundColor: '#fff' },
   moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
-  rangePill: { width: '100%', height: 10, marginTop: 2, justifyContent: 'center', overflow: 'visible', position: 'relative' },
-  rangeMarker: { position: 'absolute', width: 7, height: 7, borderRadius: 4, borderWidth: 1, borderColor: '#FFFFFF', top: 1.5, left: '50%', marginLeft: -3.5, zIndex: 2 },
-  rangeMarkerGreen: { backgroundColor: '#27A66F' },
-  rangeMarkerBlue: { backgroundColor: '#6559E8' },
-  rangeStart: { borderTopLeftRadius: 5, borderBottomLeftRadius: 5, paddingLeft: 3 },
-  rangeEnd: { borderTopRightRadius: 5, borderBottomRightRadius: 5 },
-  rangeSchool: { backgroundColor: '#E5A33B' }, rangePersonal: { backgroundColor: '#27A66F' },
-  rangeText: { color: '#FFFFFF', fontSize: 6, fontWeight: '800' },
+  rangeTracks: { width: '100%', gap: 2, marginTop: 2 },
+  rangePill: { width: '100%', height: 5 },
+  rangeStart: { borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+  rangeEnd: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
+  rangeSchool: { backgroundColor: '#E5A33B' },
+  rangePersonal: { backgroundColor: '#27A66F' },
+  rangeFrench: { backgroundColor: '#6559E8' },
   legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6559E8' },
