@@ -695,14 +695,15 @@ export async function saveEventTypeTemplate(db: SQLiteDatabase, name: string, ta
   if (!cleanName) throw new Error('Le nom du modèle est obligatoire.');
   const cleanTasks = taskTitles.map(value => value.trim()).filter(Boolean);
   await db.withTransactionAsync(async () => {
-    if (templateId) {
-      await db.runAsync('UPDATE event_type_templates SET name = ? WHERE id = ?', cleanName, templateId);
-      await db.runAsync('DELETE FROM event_type_template_tasks WHERE template_id = ?', templateId);
+    let resolvedId = templateId;
+    if (resolvedId !== undefined) {
+      await db.runAsync('UPDATE event_type_templates SET name = ? WHERE id = ?', cleanName, resolvedId);
+      await db.runAsync('DELETE FROM event_type_template_tasks WHERE template_id = ?', resolvedId);
     } else {
       const result = await db.runAsync('INSERT INTO event_type_templates (name, created_at) VALUES (?, ?)', cleanName, new Date().toISOString());
-      templateId = result.lastInsertRowId;
+      resolvedId = result.lastInsertRowId;
     }
-    for (const title of cleanTasks) await db.runAsync('INSERT INTO event_type_template_tasks (template_id, title, created_at) VALUES (?, ?, ?)', templateId, title, new Date().toISOString());
+    for (const title of cleanTasks) await db.runAsync('INSERT INTO event_type_template_tasks (template_id, title, created_at) VALUES (?, ?, ?)', resolvedId, title, new Date().toISOString());
   });
 }
 
