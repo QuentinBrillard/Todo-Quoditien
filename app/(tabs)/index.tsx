@@ -178,7 +178,7 @@ export default function HomeScreen() {
               <Pressable style={styles.taskTitlePressable} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}>
                 <Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text>
                 <View style={styles.taskMetaRow}>
-                  <Text style={styles.taskAge}>Depuis {Math.max(1, Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000) + 1)} j</Text>
+                  <Text style={styles.taskAge}>{Math.max(0, Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000)) === 0 ? "Aujourd’hui" : 'Depuis ' + Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000) + ' j'}</Text>
                   {item.event_title ? <Text numberOfLines={1} style={styles.taskEvent}>· {item.event_title}</Text> : null}
                 </View>
               </Pressable>
