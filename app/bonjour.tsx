@@ -64,6 +64,7 @@ export default function BonjourScreen() {
 
   const completed = yesterdayTasks.filter(task => task.done).length;
   const unfinished = yesterdayTasks.filter(task => !task.done).length;
+  const movedSummary = moved === 0 ? 'Aucune tâche à reporter.' : moved + ' tâche' + (moved > 1 ? 's' : '') + ' rejoint' + (moved > 1 ? 'ent' : '') + ' ta journée.';
 
   return <SafeAreaView style={s.safe}>
     <ScrollView contentContainerStyle={s.container}>
@@ -87,7 +88,7 @@ export default function BonjourScreen() {
           <View style={s.transitionLine}/>
           <View style={s.transitionIcon}><Ionicons name="arrow-down" size={21} color="#6559E8"/></View>
           <Text style={s.transitionTitle}>Passage vers aujourd’hui</Text>
-          <Text style={s.muted}>{moved===0?'Aucune tâche à reporter.':`${moved} tâche${moved>1?'s':''} rejoint${moved>1?'ent':''} ta journée.`}</Text>
+          <Text style={s.muted}>{movedSummary}</Text>
         </View>
         {movedTasks.length ? <View style={s.movedList}>{movedTasks.map((task,index)=>{
           const animation=rowAnimations[task.id] || opacity;
