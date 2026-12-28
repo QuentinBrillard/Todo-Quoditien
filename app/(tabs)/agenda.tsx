@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -21,6 +21,7 @@ export default function AgendaScreen() {
   const [selectedDate, setSelectedDate] = useState(keyFor(new Date()));
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [tasksByEvent, setTasksByEvent] = useState<Record<number, Task[]>>({});
+  const [dayTasks, setDayTasks] = useState<Task[]>([]);
   const [newEventTitle, setNewEventTitle] = useState('');
   const [newEventTime, setNewEventTime] = useState('');
   const [newEventStartDate, setNewEventStartDate] = useState(keyFor(new Date()));
@@ -46,6 +47,15 @@ export default function AgendaScreen() {
   }, [db, month]);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
+
+  useEffect(() => {
+    let active = true;
+    getTasksForDay(db, selectedDate).then(rows => {
+      if (active) setDayTasks(rows);
+    }).catch(error => console.error('Erreur de chargement des tâches du jour', error));
+    return () => { active = false; };
+  }, [db, selectedDate]);
+
 
   const selectedEvents = useMemo(() => events.filter(event => event.date <= selectedDate && (event.end_date || event.date) >= selectedDate), [events, selectedDate]);
   const days = useMemo(() => {
@@ -297,6 +307,21 @@ export default function AgendaScreen() {
             </View>
           );
         })}
+
+        {dayTasks.some(task => task.done) ? (
+          <View style={styles.completedCard}>
+            <View style={styles.completedHeader}>
+              <Ionicons name="checkmark-done-circle" size={19} color="#27A66F" />
+              <Text style={styles.completedTitle}>Tâches terminées · {dayTasks.filter(task => task.done).length}</Text>
+            </View>
+            {dayTasks.filter(task => task.done).map(task => (
+              <View key={task.id} style={styles.completedTask}>
+                <Ionicons name="checkmark-circle" size={17} color="#27A66F" />
+                <Text style={styles.completedTaskText}>{task.title}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
 
       <Modal visible={eventModal} transparent animationType="fade" onRequestClose={() => { setEventModal(false); setEditingEvent(null); }}>
@@ -397,6 +422,11 @@ const styles = StyleSheet.create({
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 25 },
   emptyTitle: { color: '#202B45', fontSize: 16, fontWeight: '700', marginTop: 9 },
   emptyText: { color: '#758096', fontSize: 12, marginTop: 4 },
+  completedCard: { backgroundColor: '#EAF6EF', borderWidth: 1, borderColor: '#D8EFE1', borderRadius: 18, padding: 15, marginBottom: 14 },
+  completedHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  completedTitle: { color: '#246B4C', fontSize: 13, fontWeight: '800' },
+  completedTask: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
+  completedTaskText: { flex: 1, color: '#527361', fontSize: 13, textDecorationLine: 'line-through' },
   eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, padding: 17, marginBottom: 12 },
   eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   eventMarker: { width: 9, height: 34, borderRadius: 5 },
