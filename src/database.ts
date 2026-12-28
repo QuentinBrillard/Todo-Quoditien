@@ -314,15 +314,18 @@ export async function addEvent(db: SQLiteDatabase, title: string, date: string, 
   const horizon = new Date();
   horizon.setFullYear(horizon.getFullYear() + 5);
   const maxDate = dateKey(horizon);
+  const createdIds: number[] = [];
   for (let index = 0; index < (frequency === 'none' ? 1 : 260); index += 1) {
     if (occurrence > maxDate || (index > 0 && frequency === 'none')) break;
-    await db.runAsync(
+    const result = await db.runAsync(
       'INSERT INTO calendar_events (title, date, end_date, source, category, start_time, recurrence_frequency, recurrence_group_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
       title, occurrence, endDate ? shiftDateKey(occurrence, duration) : null, 'personal', 'personal', startTime, frequency, groupId, new Date().toISOString()
     );
+    createdIds.push(result.lastInsertRowId);
     if (frequency === 'none') break;
     occurrence = nextRecurringDate(occurrence, frequency);
   }
+  return createdIds;
 }
 
 export async function updateEvent(db: SQLiteDatabase, id: number, title: string, date: string, startTime: string | null, endDate: string | null) {
