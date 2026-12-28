@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Keyboard, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -44,17 +44,18 @@ export default function AgendaScreen() {
     setEvents(rows);
     const pairs = await Promise.all(rows.map(async event => [event.id, await getTasksForEvent(db, event.id)] as const));
     setTasksByEvent(Object.fromEntries(pairs));
-  }, [db, month]);
+    const selectedDayTasks = await getTasksForDay(db, selectedDate);
+    setDayTasks(selectedDayTasks);
+  }, [db, month, selectedDate]);
 
-  useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
-
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     let active = true;
-    getTasksForDay(db, selectedDate).then(rows => {
-      if (active) setDayTasks(rows);
-    }).catch(error => console.error('Erreur de chargement des tâches du jour', error));
+    refresh().catch(error => {
+      console.error('Erreur lors du chargement de l’agenda', error);
+      if (active) Alert.alert('Agenda indisponible', 'Impossible de charger les événements et les tâches. Réessaie en revenant sur cet écran.');
+    });
     return () => { active = false; };
-  }, [db, selectedDate]);
+  }, [refresh]));
 
 
   const selectedEvents = useMemo(() => events.filter(event => event.date <= selectedDate && (event.end_date || event.date) >= selectedDate), [events, selectedDate]);
