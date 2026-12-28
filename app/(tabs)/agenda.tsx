@@ -8,7 +8,7 @@ import { ProfileButton } from '../../src/components/ProfileMenu';
 import { CalendarDatePicker } from '../../src/components/CalendarDatePicker';
 import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
-import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForDay, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task } from '../../src/database';
+import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForDay, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task, EventTypeTemplate, getEventTypeTemplates, applyEventTypeTemplateToEvent } from '../../src/database';
 
 const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
@@ -34,10 +34,13 @@ export default function AgendaScreen() {
   const [savingEvent, setSavingEvent] = useState(false);
   const [savingTasks, setSavingTasks] = useState<Record<number, boolean>>({});
   const [schoolZone, setSchoolZone] = useState<'A' | 'B' | 'C'>('C');
+  const [eventTypeTemplates, setEventTypeTemplates] = useState<EventTypeTemplate[]>([]);
+  const [selectedEventTypeId, setSelectedEventTypeId] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     const zone = await getSchoolZone(db);
     setSchoolZone(zone);
+    setEventTypeTemplates(await getEventTypeTemplates(db));
     await ensureFrenchEventsForYear(db, month.getFullYear());
     await ensureSchoolHolidaysForYear(db, month.getFullYear(), zone);
     const rows = await getEventsForMonth(db, month.getFullYear(), month.getMonth());
@@ -90,7 +93,10 @@ export default function AgendaScreen() {
       if (editingEvent) {
         await updateEvent(db, editingEvent.id, title, startDate, time || null, newEventEndDate.trim() || null);
       } else {
-        await addEvent(db, title, startDate, time || null, newEventEndDate.trim() || null, recurrence);
+        const createdIds = await addEvent(db, title, startDate, time || null, newEventEndDate.trim() || null, recurrence);
+        if (selectedEventTypeId !== null) {
+          for (const eventId of createdIds) await applyEventTypeTemplateToEvent(db, selectedEventTypeId, eventId, startDate);
+        }
       }
       setSelectedDate(startDate);
       setMonth(new Date(Number(startDate.slice(0,4)), Number(startDate.slice(5,7))-1, 1));
@@ -98,6 +104,7 @@ export default function AgendaScreen() {
       setNewEventTime('');
       setNewEventEndDate('');
       setRecurrence('none');
+      setSelectedEventTypeId(null);
       setEditingEvent(null);
       setEventModal(false);
       Keyboard.dismiss();
@@ -172,7 +179,7 @@ export default function AgendaScreen() {
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.keyboardAvoid} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><ProfileButton /></View>
+        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><View style={styles.headerActions}><Pressable accessibilityRole="button" accessibilityLabel="Gérer les événements types" onPress={() => router.push("/event-types")} style={styles.eventTypesButton}><Ionicons name="copy-outline" size={19} color="#6559E8" /></Pressable><ProfileButton /></View></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <Pressable onPress={() => changeMonth(-1)} style={styles.monthButton}>
@@ -234,7 +241,7 @@ export default function AgendaScreen() {
             <Text style={styles.sectionTitle}>{dayTitle(selectedDate)}</Text>
             <Text style={styles.sectionSubtitle}>{selectedEvents.length} événement{selectedEvents.length > 1 ? 's' : ''}</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventStartDate(selectedDate); setNewEventEndDate(''); setRecurrence('none'); setEventModal(true); }} style={styles.addEventButton}>
+          <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setEditingEvent(null); setNewEventTitle(''); setNewEventTime(''); setNewEventStartDate(selectedDate); setNewEventEndDate(''); setRecurrence('none'); setSelectedEventTypeId(null); setEventModal(true); }} style={styles.addEventButton}>
             <Ionicons name="add" size={18} color="#fff" /><Text style={styles.addEventText}>Événement</Text>
           </Pressable>
         </View>
@@ -345,6 +352,20 @@ export default function AgendaScreen() {
                 placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} style={[styles.modalInput, { marginTop: 9 }]} />
               <CalendarDatePicker label="Date de début" value={newEventStartDate} onChange={value => { setNewEventStartDate(value); if (newEventEndDate && newEventEndDate < value) setNewEventEndDate(''); }} />
               <CalendarDatePicker label="Date de fin (facultatif)" value={newEventEndDate} minDate={newEventStartDate} onChange={setNewEventEndDate} />
+              {!editingEvent && eventTypeTemplates.length ? <>
+                <Text style={styles.formLabel}>Modèle d’événement (facultatif)</Text>
+                <View style={styles.repeatChoices}>
+                  <Pressable onPress={() => setSelectedEventTypeId(null)} style={[styles.repeatChoice, selectedEventTypeId === null && styles.repeatChoiceSelected]}>
+                    <Text style={[styles.repeatChoiceText, selectedEventTypeId === null && styles.repeatChoiceTextSelected]}>Aucun</Text>
+                  </Pressable>
+                  {eventTypeTemplates.map(template => (
+                    <Pressable key={template.id} onPress={() => setSelectedEventTypeId(template.id)} style={[styles.repeatChoice, selectedEventTypeId === template.id && styles.repeatChoiceSelected]}>
+                      <Text style={[styles.repeatChoiceText, selectedEventTypeId === template.id && styles.repeatChoiceTextSelected]}>{template.name} · {template.tasks.length}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {selectedEventTypeId !== null ? <Text style={styles.helperText}>Les tâches du modèle seront copiées dans chaque occurrence comme des tâches indépendantes.</Text> : null}
+              </> : null}
               {!editingEvent ? <>
                 <Text style={styles.formLabel}>Répétition</Text>
                 <View style={styles.repeatChoices}>
@@ -395,6 +416,8 @@ const styles = StyleSheet.create({
   keyboardAvoid: { flex: 1 },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eventTypesButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#F0EEFF', alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, color: '#202B45', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
   calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 22, padding: 17 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
