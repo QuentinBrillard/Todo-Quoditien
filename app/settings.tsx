@@ -18,7 +18,7 @@ export default function SettingsScreen() {
     const year = new Date().getFullYear();
     for (let y = year - 1; y <= year + 2; y++) await ensureSchoolHolidaysForYear(db, y, value);
   }
-  return <SafeAreaView style={styles.safe}><ScrollView contentContainerStyle={styles.container}>
+  return <SafeAreaView style={styles.safe}><ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
     <View style={styles.header}><Pressable onPress={()=>router.back()} style={styles.back}><Ionicons name="chevron-back" size={23} color="#202B45"/></Pressable><Text style={styles.title}>Paramètres</Text></View>
     <View style={styles.card}><View style={styles.sectionIcon}><Ionicons name="school-outline" size={22} color="#6542D8"/></View><Text style={styles.cardTitle}>Vacances scolaires</Text><Text style={styles.description}>Choisis ta zone pour afficher les périodes de vacances correspondantes dans ton agenda.</Text>
       {(['A','B','C'] as SchoolZone[]).map(value=><Pressable key={value} onPress={()=>chooseZone(value)} style={[styles.zoneRow,zone===value&&styles.zoneSelected]}><View style={[styles.radio,zone===value&&styles.radioSelected]}>{zone===value?<View style={styles.radioDot}/>:null}</View><View style={{flex:1}}><Text style={styles.zoneTitle}>Zone {value}</Text><Text style={styles.zoneDescription}>{value==='A'?'Lyon, Grenoble, Bordeaux…':value==='B'?'Aix-Marseille, Lille, Nantes…':'Montpellier, Toulouse, Paris…'}</Text></View>{zone===value?<Ionicons name="checkmark-circle" size={20} color="#6542D8"/>:null}</Pressable>)}
