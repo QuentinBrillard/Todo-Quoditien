@@ -24,6 +24,9 @@ export default function AgendaScreen() {
   const [dayTasks, setDayTasks] = useState<Task[]>([]);
   const [newEventTitle, setNewEventTitle] = useState('');
   const [newEventTime, setNewEventTime] = useState('');
+  const [timePickerVisible, setTimePickerVisible] = useState(false);
+  const [pickerHour, setPickerHour] = useState('14');
+  const [pickerMinute, setPickerMinute] = useState('00');
   const [newEventStartDate, setNewEventStartDate] = useState(keyFor(new Date()));
   const [newEventEndDate, setNewEventEndDate] = useState('');
   const [recurrence, setRecurrence] = useState<'none' | 'weekly' | 'monthly' | 'yearly'>('none');
@@ -348,8 +351,16 @@ export default function AgendaScreen() {
               <Text style={styles.modalDate}>Choisis les dates de l’événement</Text>
               <TextInput value={newEventTitle} onChangeText={setNewEventTitle} placeholder="Nom de l’événement"
                 placeholderTextColor="#A0A8B7" autoFocus maxLength={120} returnKeyType="next" style={styles.modalInput} />
-              <TextInput value={newEventTime} onChangeText={setNewEventTime} placeholder="Heure (facultatif, ex. 14:00)"
-                placeholderTextColor="#A0A8B7" keyboardType="numbers-and-punctuation" maxLength={5} style={[styles.modalInput, { marginTop: 9 }]} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Choisir l’heure de l’événement" onPress={() => {
+                const match = /^(\\d{2}):(\\d{2})$/.exec(newEventTime);
+                setPickerHour(match ? match[1] : '14');
+                setPickerMinute(match ? match[2] : '00');
+                Keyboard.dismiss();
+                setTimePickerVisible(true);
+              }} style={[styles.modalInput, styles.timePickerTrigger]}>
+                <Text style={newEventTime ? styles.timePickerValue : styles.timePickerPlaceholder}>{newEventTime || 'Heure (facultatif)'}</Text>
+                <Ionicons name="time-outline" size={20} color="#6559E8" />
+              </Pressable>
               <CalendarDatePicker label="Date de début" value={newEventStartDate} onChange={value => { setNewEventStartDate(value); if (newEventEndDate && newEventEndDate < value) setNewEventEndDate(''); }} />
               <CalendarDatePicker label="Date de fin (facultatif)" value={newEventEndDate} minDate={newEventStartDate} onChange={setNewEventEndDate} />
               {!editingEvent && eventTypeTemplates.length ? <>
@@ -383,6 +394,41 @@ export default function AgendaScreen() {
               </View>
             </View>
           </ScrollView>
+        </View>
+      </Modal>
+
+      <Modal visible={timePickerVisible} transparent animationType="fade" onRequestClose={() => setTimePickerVisible(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.timePickerCard}>
+            <Text style={styles.modalTitle}>Choisir une heure</Text>
+            <Text style={styles.modalDate}>Sélectionne l’heure et les minutes</Text>
+            <View style={styles.timeColumns}>
+              <View style={styles.timeColumn}>
+                <Text style={styles.timeColumnLabel}>HEURE</Text>
+                <ScrollView style={styles.timeOptions} showsVerticalScrollIndicator={false}>
+                  {Array.from({ length: 24 }, (_, index) => String(index).padStart(2, '0')).map(value => (
+                    <Pressable key={value} onPress={() => setPickerHour(value)} style={[styles.timeOption, pickerHour === value && styles.timeOptionSelected]}>
+                      <Text style={[styles.timeOptionText, pickerHour === value && styles.timeOptionTextSelected]}>{value}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+              <View style={styles.timeColumn}>
+                <Text style={styles.timeColumnLabel}>MINUTES</Text>
+                <View style={styles.minuteOptions}>
+                  {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(value => (
+                    <Pressable key={value} onPress={() => setPickerMinute(value)} style={[styles.timeOption, pickerMinute === value && styles.timeOptionSelected]}>
+                      <Text style={[styles.timeOptionText, pickerMinute === value && styles.timeOptionTextSelected]}>{value}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            </View>
+            <View style={styles.modalActions}>
+              <Pressable onPress={() => { setNewEventTime(''); setTimePickerVisible(false); }} style={styles.cancelButton}><Text style={styles.cancelText}>Sans heure</Text></Pressable>
+              <Pressable onPress={() => { setNewEventTime(pickerHour + ':' + pickerMinute); setTimePickerVisible(false); }} style={styles.saveButton}><Text style={styles.saveText}>Valider</Text></Pressable>
+            </View>
+          </View>
         </View>
       </Modal>
 
@@ -498,6 +544,19 @@ const styles = StyleSheet.create({
   modalTitle: { color: '#202B45', fontSize: 19, fontWeight: '800' },
   modalDate: { color: '#758096', fontSize: 12, marginTop: 5, marginBottom: 15, textTransform: 'capitalize' },
   modalInput: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#202B45', fontSize: 14 },
+  timePickerTrigger: { marginTop: 9, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  timePickerValue: { color: '#202B45', fontSize: 14 },
+  timePickerPlaceholder: { color: '#A0A8B7', fontSize: 14 },
+  timePickerCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20, maxHeight: '80%' },
+  timeColumns: { flexDirection: 'row', gap: 14 },
+  timeColumn: { flex: 1, minWidth: 0 },
+  timeColumnLabel: { color: '#929BAD', fontSize: 10, fontWeight: '800', textAlign: 'center', marginBottom: 8 },
+  timeOptions: { maxHeight: 250 },
+  minuteOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
+  timeOption: { minWidth: 42, paddingVertical: 9, paddingHorizontal: 8, borderRadius: 9, alignItems: 'center', backgroundColor: '#F7F8FB' },
+  timeOptionSelected: { backgroundColor: '#F0EEFF', borderWidth: 1, borderColor: '#6559E8' },
+  timeOptionText: { color: '#46516A', fontSize: 14, fontWeight: '700' },
+  timeOptionTextSelected: { color: '#6559E8' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 17 },
   cancelButton: { paddingHorizontal: 14, paddingVertical: 11 },
   cancelText: { color: '#758096', fontSize: 13, fontWeight: '700' },
