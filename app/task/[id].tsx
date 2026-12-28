@@ -118,7 +118,7 @@ export default function TaskDetailScreen() {
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
           <View style={styles.header}>
             <Pressable onPress={() => router.back()} style={styles.back}><Ionicons name="chevron-back" size={22} color="#202B45" /></Pressable>
             <Text style={styles.headerTitle}>Détail de la tâche</Text>
@@ -174,7 +174,7 @@ export default function TaskDetailScreen() {
               <Ionicons name="search-outline" size={18} color="#929BAD" />
               <TextInput value={listSearch} onChangeText={setListSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={styles.listSearchInput} autoFocus />
             </View>
-            <ScrollView keyboardShouldPersistTaps="handled" style={styles.listResults}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.listResults}>
               <Text style={styles.pickerSection}>LISTES</Text>
               {lists.filter(item => item.name.toLocaleLowerCase('fr-FR').includes(listSearch.trim().toLocaleLowerCase('fr-FR'))).map(item => (
                 <Pressable key={`list-${item.id}`} style={styles.listResult} onPress={async () => {
