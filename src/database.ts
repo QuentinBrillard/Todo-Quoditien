@@ -713,7 +713,9 @@ export async function deleteEventTypeTemplate(db: SQLiteDatabase, templateId: nu
   });
 }
 
-export async function applyEventTypeTemplateToEvent(db: SQLiteDatabase, templateId: number, eventId: number, day: string) {
+export async function applyEventTypeTemplateToEvent(db: SQLiteDatabase, templateId: number, eventId: number) {
+  const event = await db.getFirstAsync<{ date: string }>('SELECT date FROM calendar_events WHERE id = ?', eventId);
+  if (!event) throw new Error('Occurrence introuvable.');
   const rows = await db.getAllAsync<{ title: string }>('SELECT title FROM event_type_template_tasks WHERE template_id = ? ORDER BY id', templateId);
-  for (const row of rows) await db.runAsync('INSERT INTO tasks (title, day, done, created_at, event_id) VALUES (?, ?, 0, ?, ?)', row.title, day, new Date().toISOString(), eventId);
+  for (const row of rows) await db.runAsync('INSERT INTO tasks (title, day, done, created_at, event_id) VALUES (?, ?, 0, ?, ?)', row.title, event.date, new Date().toISOString(), eventId);
 }
