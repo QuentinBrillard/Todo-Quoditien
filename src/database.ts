@@ -555,6 +555,14 @@ export async function getTasksForDay(db: SQLiteDatabase, day: string): Promise<T
   return rows.map(row => ({ ...row, done: row.done === 1 }));
 }
 
+export async function getRolledOverTasksForDay(db: SQLiteDatabase, day: string): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>(
+    "SELECT id, title, day, done, created_at, completed_at, event_id, list_id FROM tasks WHERE day = ? AND done = 0 AND date(created_at) < date(?) ORDER BY id ASC",
+    day, day
+  );
+  return rows.map(row => ({ ...row, done: row.done === 1 }));
+}
+
 export async function getEventsForDay(db: SQLiteDatabase, day: string): Promise<CalendarEvent[]> {
   return db.getAllAsync<CalendarEvent>(
     'SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY start_time, title',
