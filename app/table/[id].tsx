@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ionicons } from '@expo/vector-icons';
-import { getSpaceTable, getSpaceTableCells, resizeSpaceTable, setSpaceTableCell, SpaceTable } from '../../src/database';
+import { getSpaceTable, getSpaceTableCells, getTasksForTable, resizeSpaceTable, setSpaceTableCell, SpaceTable, Task } from '../../src/database';
 
 export default function SpaceTableScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -13,12 +13,14 @@ export default function SpaceTableScreen() {
   const router = useRouter();
   const [table, setTable] = useState<SpaceTable | null>(null);
   const [cells, setCells] = useState<Record<string, string>>({});
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
     const current = await getSpaceTable(db, tableId);
     setTable(current);
-    const rows = current ? await getSpaceTableCells(db, tableId) : [];
+    const [rows, linkedTasks] = current ? await Promise.all([getSpaceTableCells(db, tableId), getTasksForTable(db, tableId)]) : [[], []];
+    setTasks(linkedTasks);
     const next: Record<string, string> = {};
     rows.forEach(cell => { next[`${cell.row_index}-${cell.column_index}`] = cell.content; });
     setCells(next);
@@ -62,6 +64,15 @@ export default function SpaceTableScreen() {
           </View>)}
         </View>
       </ScrollView>
+      <View style={s.tasksSection}>
+        <View style={s.tasksHeader}><Text style={s.tasksTitle}>Tâches associées</Text><Text style={s.tasksCount}>{tasks.length}</Text></View>
+        {tasks.length === 0 ? <Text style={s.tasksEmpty}>Aucune tâche associée à ce tableau.</Text> : tasks.map(task => (
+          <Pressable key={task.id} style={s.taskRow} onPress={() => router.push(`/task/${task.id}`)}>
+            <View style={s.taskInfo}><Text style={s.taskName}>{task.title}</Text><Text style={s.taskDate}>{new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long'}).format(new Date(task.day+'T12:00:00'))}</Text></View>
+            <Ionicons name="chevron-forward" size={18} color="#929BAD"/>
+          </Pressable>
+        ))}
+      </View>
       <Text style={s.footer}>Maximum : 30 lignes et 12 colonnes. Les cellules supprimées lors d’une réduction de taille sont également supprimées.</Text>
     </ScrollView>
   </SafeAreaView>;
