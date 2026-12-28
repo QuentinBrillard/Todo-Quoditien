@@ -8,7 +8,7 @@ import { ProfileButton } from '../../src/components/ProfileMenu';
 import { CalendarDatePicker } from '../../src/components/CalendarDatePicker';
 import { cancelTaskNotifications } from '../../src/notifications';
 import { getSchoolZone } from '../../src/settings';
-import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task } from '../../src/database';
+import { ensureSchoolHolidaysForYear, addEvent, addTaskToEvent, CalendarEvent, deleteEvent, deleteTask, ensureFrenchEventsForYear, getEventsForMonth, getTasksForDay, getTasksForEvent, getTaskReminders, setTaskDone, updateEvent, Task } from '../../src/database';
 
 const keyFor = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const monthTitle = (date: Date) => new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(date);
