@@ -47,14 +47,14 @@ export default function SpaceTableScreen() {
   if (!table) return <SafeAreaView style={s.safe}><Text style={s.loading}>Tableau introuvable.</Text></SafeAreaView>;
 
   return <SafeAreaView style={s.safe}>
-    <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
       <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={23} color="#202B45"/></Pressable><View style={s.heading}><Text style={s.eyebrow}>ESPACE · TABLEAU</Text><Text style={s.title}>{table.name}</Text><Text style={s.subtitle}>{table.row_count} lignes · {table.column_count} colonnes</Text></View></View>
       <View style={s.controls}>
         <View style={s.controlGroup}><Text style={s.controlLabel}>Lignes</Text><View style={s.stepper}><Pressable onPress={()=>resize('row',-1)} style={s.step}><Ionicons name="remove" size={18} color="#6559E8"/></Pressable><Text style={s.value}>{table.row_count}</Text><Pressable onPress={()=>resize('row',1)} style={s.step}><Ionicons name="add" size={18} color="#6559E8"/></Pressable></View></View>
         <View style={s.controlGroup}><Text style={s.controlLabel}>Colonnes</Text><View style={s.stepper}><Pressable onPress={()=>resize('column',-1)} style={s.step}><Ionicons name="remove" size={18} color="#6559E8"/></Pressable><Text style={s.value}>{table.column_count}</Text><Pressable onPress={()=>resize('column',1)} style={s.step}><Ionicons name="add" size={18} color="#6559E8"/></Pressable></View></View>
       </View>
       <Text style={s.help}>Appuie dans une cellule pour saisir du texte. Le contenu est enregistré automatiquement lorsque tu quittes la cellule.</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator>
+      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false}>
         <View style={s.grid}>
           {Array.from({length:table.row_count},(_,row)=><View key={row} style={s.gridRow}>
             {Array.from({length:table.column_count},(_,column)=>{
