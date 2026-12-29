@@ -577,15 +577,12 @@ export async function openBonjourCycle(db: SQLiteDatabase, day: string): Promise
     await db.withTransactionAsync(async () => {
       await db.runAsync('INSERT OR IGNORE INTO daily_cycles (day) VALUES (?)', day);
       const cycle = await db.getFirstAsync<{ greeted: number; locked: number; rollover_count: number }>('SELECT greeted, locked, rollover_count FROM daily_cycles WHERE day = ?', day);
-      if (cycle?.greeted === 1) {
-        moved = cycle.rollover_count;
-        if (cycle.locked === 1) await db.runAsync('UPDATE daily_cycles SET locked = 0, locked_at = NULL WHERE day = ?', day);
-        return;
-      }
+      const alreadyGreeted = cycle?.greeted === 1;
       const regular = await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', day, day);
       const eventTasks = await db.runAsync(`UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NOT NULL AND day < ? AND EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id AND date(e.date, '-' || tasks.event_lead_days || ' days') <= ?)`, day, day, day);
-      moved = regular.changes + eventTasks.changes;
-      await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ? WHERE day = ?', moved, day);
+      const newlyMoved = regular.changes + eventTasks.changes;
+      moved = (alreadyGreeted ? (cycle?.rollover_count ?? 0) : 0) + newlyMoved;
+      await db.runAsync('UPDATE daily_cycles SET greeted = 1, rollover_count = ?, locked = 0, locked_at = NULL WHERE day = ?', moved, day);
     });
     return moved;
   })();
