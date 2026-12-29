@@ -3,7 +3,7 @@ import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, T
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CalendarEvent, Task, addTask, deleteTask, getDailyCycle, getEventsForDay, getTaskReminders, getTasksForToday, openBonjourCycle, setTaskDone } from '../../src/database';
+import { CalendarEvent, Task, addTask, deleteTask, getDailyCycle, getEventsForDay, getTaskReminders, getTasksForToday, openBonjourCycle, rolloverOpenTasks, setTaskDone } from '../../src/database';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
@@ -49,6 +49,9 @@ export default function HomeScreen() {
       })();
     }
     await firstLaunchInitialization.current;
+    // Filet de sécurité : récupère les tâches en retard à chaque retour sur Aujourd'hui,
+    // même si le cycle Bonjour avait déjà été marqué comme traité.
+    await rolloverOpenTasks(db, currentDay);
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
     setLocked(cycle.locked);
