@@ -254,7 +254,10 @@ export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise
 }
 
 export async function rolloverOpenTasks(db: SQLiteDatabase, today: string) {
-  await db.runAsync('UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NULL AND day < ?', today, today);
+  // Reporte les tâches autonomes en retard, y compris celles dont l'événement lié
+  // a été supprimé. Les tâches liées à un événement existant respectent leur délai.
+  await db.runAsync(`UPDATE tasks SET day = ? WHERE done = 0 AND day < ? AND (event_id IS NULL OR NOT EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id))`, today, today);
+  await db.runAsync(`UPDATE tasks SET day = ? WHERE done = 0 AND event_id IS NOT NULL AND day < ? AND EXISTS (SELECT 1 FROM calendar_events e WHERE e.id = tasks.event_id AND date(e.date, '-' || COALESCE(tasks.event_lead_days, 0) || ' days') <= ?)`, today, today, today);
 }
 
 export async function addTask(db: SQLiteDatabase, title: string, day: string) {
