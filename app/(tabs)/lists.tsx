@@ -110,15 +110,7 @@ export default function SpacesTabScreen() {
         <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={19} color="#247FA8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
       </View>
 
-      <View style={s.filters}>
-        {([{key:'all',label:'Tous',count:totalSpaces,icon:'apps-outline'},{key:'list',label:'Listes',count:lists.length,icon:'list-outline'},{key:'table',label:'Tableaux',count:tables.length,icon:'grid-outline'},{key:'account',label:'Comptes',count:accounts.length,icon:'wallet-outline'}] as const).map(option=>
-          <Pressable key={option.key} onPress={()=>setFilter(option.key)} style={[s.filterChip,filter===option.key&&s.filterChipActive]}>
-            <Ionicons name={option.icon} size={15} color={filter===option.key?'#FFFFFF':'#718099'}/>
-            <Text style={[s.filterText,filter===option.key&&s.filterTextActive]}>{option.label}</Text>
-            <Text style={[s.filterCount,filter===option.key&&s.filterCountActive]}>{option.count}</Text>
-          </Pressable>
-        )}
-      </View>
+
 
       <View style={s.resultsHeader}>
         <Text style={s.resultsTitle}>{filter==='all'?'Tous mes espaces':filter==='list'?'Mes listes':filter==='table'?'Mes tableaux':'Mes comptes'}</Text>
