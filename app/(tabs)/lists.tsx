@@ -21,6 +21,7 @@ export default function SpacesTabScreen() {
   const [createKind, setCreateKind] = useState<'list' | 'table' | 'account'>('list');
   const [modal, setModal] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState<'all' | 'list' | 'table' | 'account'>('all');
 
   const refresh = useCallback(async () => {
     const [listRows, tableRows, accountRows] = await Promise.all([getTaskLists(db), getSpaceTables(db), getCoupleAccounts(db)]);
@@ -63,32 +64,97 @@ export default function SpacesTabScreen() {
     ]);
   }
 
+  const accountMatches = accounts.filter(x => x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR')));
+  const totalSpaces = lists.length + tables.length + accounts.length;
+
+  const spaces = [
+    ...(filter === 'all' || filter === 'list' ? visibleLists.map(item => ({ kind: 'list' as const, item })) : []),
+    ...(filter === 'all' || filter === 'table' ? visibleTables.map(item => ({ kind: 'table' as const, item })) : []),
+    ...(filter === 'all' || filter === 'account' ? accountMatches.map(item => ({ kind: 'account' as const, item })) : []),
+  ];
+
   return <SafeAreaView style={s.safe}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
-      <View style={s.header}><View style={s.heading}><Text style={s.title}>Espaces</Text><Text style={s.subtitle}>Listes, tableaux et comptes au même endroit</Text></View><View style={s.headerActions}><ProfileButton/></View></View>
-      <View style={s.createRow}>
-        <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={18} color="#247FA8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
-        <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={18} color="#247FA8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
-        <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={18} color="#247FA8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
+      <View style={s.header}>
+        <View style={s.heading}>
+          <Text style={s.title}>Mes espaces</Text>
+          <Text style={s.subtitle}>Tout est rangé au même endroit</Text>
+        </View>
+        <ProfileButton/>
       </View>
-      <View style={s.searchBox}><Ionicons name="search-outline" size={19} color="#929BAD"/><TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={s.searchInput}/>{search.length>0&&<Pressable onPress={()=>setSearch('')}><Ionicons name="close-circle" size={18} color="#929BAD"/></Pressable>}</View>
-      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Listes</Text><Text style={s.count}>{lists.length}</Text></View>
-      {visibleLists.length===0 ? <Text style={s.empty}>{search?'Aucune liste trouvée.':'Aucune liste pour le moment.'}</Text> : visibleLists.map(item=><View key={item.id} style={s.card}>
-        <Pressable onPress={()=>router.push(`/space/${item.id}`)} style={s.main}><View style={s.icon}><Ionicons name="list-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>{item.item_count} élément{item.item_count===1?'':'s'} · {item.task_count} tâche{item.task_count===1?'':'s'}</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
-        <Pressable onPress={()=>openRename({kind:'list',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable><Pressable onPress={()=>removeList(item)} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
-      </View>)}
-      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Comptes</Text><Text style={s.count}>{accounts.length}</Text></View>
-      {accounts.filter(x=>x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))).length===0?<Text style={s.empty}>{search?'Aucun compte trouvé.':'Crée un compte pour répartir les dépenses du couple au prorata.'}</Text>:accounts.filter(x=>x.name.toLocaleLowerCase('fr-FR').includes(search.trim().toLocaleLowerCase('fr-FR'))).map(item=><View key={item.id} style={s.card}>
-        <Pressable onPress={()=>router.push(`/account/${item.id}`)} style={s.main}><View style={[s.icon,{backgroundColor:'#318EAA'}]}><Ionicons name="wallet-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>Répartition des dépenses du couple</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
-        <Pressable onPress={()=>openRename({kind:'account',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable>
-        <Pressable onPress={()=>Alert.alert('Supprimer ce compte ?',item.name,[{text:'Annuler',style:'cancel'},{text:'Supprimer',style:'destructive',onPress:async()=>{await deleteCoupleAccount(db,item.id);await refresh();}}])} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
-      </View>)}
-      <View style={s.sectionHeader}><Text style={s.sectionTitle}>Tableaux</Text><Text style={s.count}>{tables.length}</Text></View>
-      {visibleTables.length===0 ? <Text style={s.empty}>{search?'Aucun tableau trouvé.':'Crée un tableau pour organiser tes informations librement.'}</Text> : visibleTables.map(item=><View key={item.id} style={s.card}>
-        <Pressable onPress={()=>router.push(`/table/${item.id}`)} style={s.main}><View style={[s.icon,{backgroundColor:'#318EAA'}]}><Ionicons name="grid-outline" size={22} color="#fff"/></View><View style={s.info}><Text style={s.name}>{item.name}</Text><Text style={s.meta}>{item.row_count} lignes · {item.column_count} colonnes</Text></View><Ionicons name="chevron-forward" size={18} color="#929BAD"/></Pressable>
-        <Pressable onPress={()=>openRename({kind:'table',item})} style={s.action}><Ionicons name="ellipsis-horizontal" size={19} color="#758096"/></Pressable><Pressable onPress={()=>removeTable(item)} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
-      </View>)}
-      <Text style={s.note}>Les tâches s’associent aux listes depuis leur fiche. Les tableaux contiennent du texte libre dans des cellules.</Text>
+
+      <View style={s.warehouseHero} accessibilityLabel="Illustration d’un entrepôt avec des boîtes rangées sur des étagères">
+        <View style={s.warehouseGlow}/>
+        <View style={s.warehouseLamp}><View style={s.lampShade}/><View style={s.lampLight}/></View>
+        <View style={s.plantPot}><View style={s.plantLeafLeft}/><View style={s.plantLeafRight}/><View style={s.plantStem}/></View>
+        <View style={s.rack}>
+          <View style={s.rackPostLeft}/><View style={s.rackPostRight}/>
+          <View style={[s.rackShelf,s.rackShelfTop]}/>
+          <View style={[s.rackShelf,s.rackShelfBottom]}/>
+          <View style={[s.warehouseBox,s.boxList]}><Ionicons name="checkbox-outline" size={23} color="#176D94"/></View>
+          <View style={[s.warehouseBox,s.boxTable]}><Ionicons name="grid-outline" size={23} color="#176D94"/></View>
+          <View style={[s.warehouseBox,s.boxAccount]}><Ionicons name="wallet-outline" size={23} color="#176D94"/></View>
+        </View>
+        <View style={s.floorBox}><View style={s.boxTape}/></View>
+      </View>
+
+      <View style={s.searchBox}>
+        <Ionicons name="search-outline" size={19} color="#8292A7"/>
+        <TextInput value={search} onChangeText={setSearch} placeholder="Rechercher un espace…" placeholderTextColor="#A0A8B7" style={s.searchInput}/>
+        {search.length>0&&<Pressable onPress={()=>setSearch('')}><Ionicons name="close-circle" size={18} color="#929BAD"/></Pressable>}
+      </View>
+
+      <View style={s.createRow}>
+        <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
+        <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
+        <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
+        {([{key:'all',label:'Tous',count:totalSpaces,icon:'apps-outline'},{key:'list',label:'Listes',count:lists.length,icon:'list-outline'},{key:'table',label:'Tableaux',count:tables.length,icon:'grid-outline'},{key:'account',label:'Comptes',count:accounts.length,icon:'wallet-outline'}] as const).map(option=>
+          <Pressable key={option.key} onPress={()=>setFilter(option.key)} style={[s.filterChip,filter===option.key&&s.filterChipActive]}>
+            <Ionicons name={option.icon} size={17} color={filter===option.key?'#FFFFFF':'#718099'}/>
+            <Text style={[s.filterText,filter===option.key&&s.filterTextActive]}>{option.label}</Text>
+            <Text style={[s.filterCount,filter===option.key&&s.filterCountActive]}>{option.count}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
+
+      <View style={s.resultsHeader}>
+        <Text style={s.resultsTitle}>{filter==='all'?'Tous mes espaces':filter==='list'?'Mes listes':filter==='table'?'Mes tableaux':'Mes comptes'}</Text>
+        <Text style={s.resultsCount}>{spaces.length} espace{spaces.length>1?'s':''}</Text>
+      </View>
+
+      {spaces.length===0 ? (
+        <View style={s.emptyCard}>
+          <View style={s.emptyIllustration}>
+            <View style={s.emptyBoxOne}><Ionicons name="grid-outline" size={23} color="#247FA8"/></View>
+            <View style={s.emptyBoxTwo}><Ionicons name="wallet-outline" size={23} color="#247FA8"/></View>
+          </View>
+          <Text style={s.emptyTitle}>{search?'Aucun résultat':'Ton entrepôt est encore vide'}</Text>
+          <Text style={s.empty}>{search?'Essaie un autre nom.':'Crée une liste, un tableau ou un compte pour commencer à organiser tes idées.'}</Text>
+        </View>
+      ) : spaces.map(space => {
+        const isList = space.kind === 'list';
+        const isTable = space.kind === 'table';
+        const item = space.item;
+        const kindLabel = isList ? 'Liste' : isTable ? 'Tableau' : 'Compte';
+        const iconName = isList ? 'list-outline' : isTable ? 'grid-outline' : 'wallet-outline';
+        const meta = isList ? `${item.item_count} élément${item.item_count===1?'':'s'} · ${item.task_count} tâche${item.task_count===1?'':'s'}` : isTable ? `${item.row_count} lignes · ${item.column_count} colonnes` : 'Répartition des dépenses du couple';
+        return <View key={space.kind+'-'+item.id} style={s.spaceCard}>
+          <Pressable onPress={()=>router.push(isList?`/space/${item.id}`:isTable?`/table/${item.id}`:`/account/${item.id}`)} style={s.spaceMain}>
+            <View style={[s.spaceIcon,isTable&&s.spaceIconTable,!isList&&!isTable&&s.spaceIconAccount]}><Ionicons name={iconName} size={23} color="#176D94"/></View>
+            <View style={s.info}>
+              <Text style={s.name} numberOfLines={1}>{item.name}</Text>
+              <View style={s.spaceMetaLine}><Text style={s.kindTag}>{kindLabel}</Text><Text style={s.meta} numberOfLines={1}>{meta}</Text></View>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color="#718099"/>
+          </Pressable>
+          <Pressable onPress={()=>openRename({kind:space.kind,item})} style={s.action}><Ionicons name="ellipsis-vertical" size={19} color="#758096"/></Pressable>
+          <Pressable onPress={()=>isList?removeList(item as TaskList):isTable?removeTable(item as SpaceTable):Alert.alert('Supprimer ce compte ?',item.name,[{text:'Annuler',style:'cancel'},{text:'Supprimer',style:'destructive',onPress:async()=>{await deleteCoupleAccount(db,item.id);await refresh();}}])} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
+        </View>;
+      })}
+      <Text style={s.note}>Chaque espace rassemble tes informations au même endroit.</Text>
     </ScrollView>
     <Modal visible={modal} transparent animationType="fade" onRequestClose={()=>setModal(false)}>
       <View style={s.overlay}><View style={s.dialog}><Text style={s.dialogTitle}>{editing?'Renommer':createKind==='list'?'Créer une liste':createKind==='table'?'Créer un tableau':'Créer un compte'}</Text><TextInput value={draft} onChangeText={setDraft} autoFocus style={s.input} placeholder="Nom de l’espace" placeholderTextColor="#A0A8B7" maxLength={60} returnKeyType="done" onSubmitEditing={saveSpace}/><View style={s.dialogActions}><Pressable onPress={()=>setModal(false)} style={s.cancel}><Text style={s.cancelText}>Annuler</Text></Pressable><Pressable onPress={saveSpace} disabled={!draft.trim()||busy} style={[s.confirm,(!draft.trim()||busy)&&s.disabled]}><Text style={s.confirmText}>{editing?'Enregistrer':'Créer'}</Text></Pressable></View></View></View>
@@ -97,9 +163,55 @@ export default function SpacesTabScreen() {
 }
 
 const s=StyleSheet.create({
- safe:{flex:1,backgroundColor:'#F5F9FC'},container:{padding:20,paddingBottom:34,flexGrow:1},header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:12,marginBottom:18},heading:{flex:1},title:{fontSize:30,fontWeight:'800',color:'#202B45'},subtitle:{fontSize:13,color:'#758096',marginTop:5},headerActions:{flexDirection:'row',alignItems:'center',gap:12},
- createRow:{flexDirection:'row',flexWrap:'wrap',gap:9,marginBottom:14},createButton:{flexGrow:1,flexBasis:'46%',minWidth:'46%',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingHorizontal:8,paddingVertical:13,backgroundColor:'#E6F3F9',borderRadius:14},createText:{fontSize:12,fontWeight:'800',color:'#176D94',flexShrink:1},
- searchBox:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#fff',borderWidth:1,borderColor:'#E4EDF3',borderRadius:17,paddingHorizontal:15,height:50},searchInput:{flex:1,color:'#202B45',fontSize:14},sectionHeader:{flexDirection:'row',alignItems:'center',gap:9,marginTop:23,marginBottom:11},sectionTitle:{fontSize:16,fontWeight:'800',color:'#202B45'},count:{color:'#247FA8',backgroundColor:'#E6F3F9',overflow:'hidden',borderRadius:12,paddingHorizontal:8,paddingVertical:3,fontSize:11,fontWeight:'800'},
- card:{flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#fff',borderWidth:1,borderColor:'#E4EDF3',borderRadius:18,padding:11,marginBottom:8},main:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:11},icon:{width:44,height:44,borderRadius:14,backgroundColor:'#247FA8',alignItems:'center',justifyContent:'center'},info:{flex:1,minWidth:0},name:{color:'#202B45',fontSize:14,fontWeight:'800'},meta:{color:'#929BAD',fontSize:11,marginTop:4},action:{width:30,height:38,alignItems:'center',justifyContent:'center'},empty:{color:'#929BAD',fontSize:12,padding:14,backgroundColor:'#fff',borderRadius:14},note:{color:'#929BAD',fontSize:11,lineHeight:17,marginTop:18},
- overlay:{flex:1,backgroundColor:'rgba(20,30,50,.4)',justifyContent:'center',padding:22},dialog:{backgroundColor:'#fff',borderRadius:18,padding:18},dialogTitle:{color:'#202B45',fontSize:17,fontWeight:'800',marginBottom:14},input:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#E4EDF3',borderRadius:11,paddingHorizontal:12,paddingVertical:11,color:'#202B45',fontSize:14},dialogActions:{flexDirection:'row',justifyContent:'flex-end',gap:9,marginTop:16},cancel:{padding:12},cancelText:{color:'#758096',fontWeight:'700'},confirm:{backgroundColor:'#247FA8',paddingHorizontal:15,paddingVertical:12,borderRadius:11},confirmText:{color:'#fff',fontWeight:'800'},disabled:{opacity:.45}
+ safe:{flex:1,backgroundColor:'#F5F9FC'},
+ container:{paddingHorizontal:20,paddingTop:12,paddingBottom:34,flexGrow:1},
+ header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:8,marginBottom:8},
+ heading:{flex:1},title:{fontSize:30,fontWeight:'800',color:'#202B45',letterSpacing:-.6},subtitle:{fontSize:13,color:'#758096',marginTop:5},
+ warehouseHero:{height:150,marginBottom:12,position:'relative',overflow:'hidden',justifyContent:'flex-end',alignItems:'center'},
+ warehouseGlow:{position:'absolute',width:250,height:145,borderRadius:100,backgroundColor:'#E2F2FA',right:12,top:2},
+ warehouseLamp:{position:'absolute',top:0,right:125,alignItems:'center'},lampShade:{width:34,height:15,borderBottomLeftRadius:18,borderBottomRightRadius:18,backgroundColor:'#17466A'},lampLight:{width:48,height:48,borderRadius:24,backgroundColor:'#FFE9B8',opacity:.28,marginTop:-2},
+ plantPot:{position:'absolute',bottom:10,left:45,width:24,height:22,borderBottomLeftRadius:5,borderBottomRightRadius:5,backgroundColor:'#A7C9D7',alignItems:'center'},
+ plantStem:{position:'absolute,width':2,height:35,backgroundColor:'#398F79',top:-30},
+ plantLeafLeft:{position:'absolute',width:19,height:10,borderRadius:18,backgroundColor:'#72B99C',top:-25,left:-10,transform:[{rotate:'-35deg'}]},
+ plantLeafRight:{position:'absolute',width:20,height:11,borderRadius:18,backgroundColor:'#8BCBAE',top:-35,left:9,transform:[{rotate:'35deg'}]},
+ rack:{width:218,height:128,position:'relative',marginBottom:8},
+ rackPostLeft:{position:'absolute',left:4,top:0,bottom:0,width:8,backgroundColor:'#247FA8',borderRadius:3},
+ rackPostRight:{position:'absolute',right:4,top:0,bottom:0,width:8,backgroundColor:'#247FA8',borderRadius:3},
+ rackShelf:{position:'absolute',left:0,right:0,height:9,backgroundColor:'#176D94',borderRadius:3,zIndex:3},
+ rackShelfTop:{top:57},rackShelfBottom:{bottom:0},
+ warehouseBox:{position:'absolute',width:88,height:48,backgroundColor:'#F3C879',borderWidth:2,borderColor:'#D9A94F',borderRadius:5,alignItems:'center',justifyContent:'center',shadowColor:'#17466A',shadowOpacity:.08,shadowRadius:3,elevation:2},
+ boxList:{left:17,top:8},boxTable:{right:17,top:8,backgroundColor:'#E9F3F8'},boxAccount:{left:65,bottom:10,backgroundColor:'#E9F3F8'},
+ floorBox:{position:'absolute',right:35,bottom:8,width:48,height:40,backgroundColor:'#D8A85C',borderRadius:4,borderWidth:1,borderColor:'#C79448'},
+ boxTape:{position:'absolute',left:20,top:0,width:8,height:38,backgroundColor:'#F4D59A'},
+ searchBox:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:17,paddingHorizontal:15,height:50,marginBottom:13},
+ searchInput:{flex:1,color:'#202B45',fontSize:14},
+ createRow:{flexDirection:'row',gap:7,marginBottom:15},
+ createButton:{flex:1,minWidth:0,minHeight:65,alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:3,paddingVertical:9,backgroundColor:'#E5F3FA',borderWidth:1,borderColor:'#D7EAF3',borderRadius:15},
+ createText:{fontSize:10,fontWeight:'800',color:'#176D94',textAlign:'center'},
+ filters:{gap:8,paddingBottom:4},
+ filterChip:{flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:'#D6E3EE',backgroundColor:'#FFFFFF',borderRadius:22,paddingHorizontal:12,paddingVertical:9},
+ filterChipActive:{backgroundColor:'#176D94',borderColor:'#176D94'},
+ filterText:{fontSize:12,fontWeight:'700',color:'#53647E'},filterTextActive:{color:'#FFFFFF'},
+ filterCount:{fontSize:10,fontWeight:'800',color:'#176D94',backgroundColor:'#E2F1F8',overflow:'hidden',borderRadius:10,paddingHorizontal:6,paddingVertical:2},
+ filterCountActive:{color:'#FFFFFF',backgroundColor:'#318EAA'},
+ resultsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:17,marginBottom:10},
+ resultsTitle:{fontSize:18,fontWeight:'800',color:'#202B45'},resultsCount:{fontSize:11,color:'#8290A4',fontWeight:'700'},
+ spaceCard:{flexDirection:'row',alignItems:'center',gap:2,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:19,padding:10,marginBottom:9},
+ spaceMain:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:11},
+ spaceIcon:{width:48,height:48,borderRadius:15,backgroundColor:'#DDF0F8',alignItems:'center',justifyContent:'center'},
+ spaceIconTable:{backgroundColor:'#E7ECFA'},spaceIconAccount:{backgroundColor:'#E9F1F8'},
+ info:{flex:1,minWidth:0},name:{color:'#202B45',fontSize:14,fontWeight:'800'},
+ spaceMetaLine:{flexDirection:'row',alignItems:'center',gap:7,marginTop:4},kindTag:{fontSize:10,fontWeight:'800',color:'#176D94',backgroundColor:'#E4F2F8',overflow:'hidden',borderRadius:8,paddingHorizontal:7,paddingVertical:3},
+ meta:{color:'#8793A5',fontSize:10,flexShrink:1},action:{width:27,height:40,alignItems:'center',justifyContent:'center'},
+ emptyCard:{alignItems:'center',backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:20,padding:20,marginTop:5},
+ emptyIllustration:{height:78,width:170,flexDirection:'row',alignItems:'flex-end',justifyContent:'center',gap:8,marginBottom:12},
+ emptyBoxOne:{width:68,height:58,borderRadius:10,backgroundColor:'#E4F2F8',borderWidth:1,borderColor:'#BBDCEB',alignItems:'center',justifyContent:'center',transform:[{rotate:'-5deg'}]},
+ emptyBoxTwo:{width:68,height:58,borderRadius:10,backgroundColor:'#E9EDFA',borderWidth:1,borderColor:'#C9D4EF',alignItems:'center',justifyContent:'center',transform:[{rotate:'5deg'}]},
+ emptyTitle:{fontSize:16,fontWeight:'800',color:'#202B45',textAlign:'center',marginBottom:5},empty:{color:'#8290A4',fontSize:12,lineHeight:18,textAlign:'center'},
+ note:{color:'#A0A9B7',fontSize:10,lineHeight:16,marginTop:14,textAlign:'center'},
+ overlay:{flex:1,backgroundColor:'rgba(20,30,50,.4)',justifyContent:'center',padding:22},
+ dialog:{backgroundColor:'#FFFFFF',borderRadius:18,padding:18},dialogTitle:{color:'#202B45',fontSize:17,fontWeight:'800',marginBottom:14},
+ input:{backgroundColor:'#F7F8FB',borderWidth:1,borderColor:'#E4EDF3',borderRadius:11,paddingHorizontal:12,paddingVertical:11,color:'#202B45',fontSize:14},
+ dialogActions:{flexDirection:'row',justifyContent:'flex-end',gap:9,marginTop:16},cancel:{padding:12},cancelText:{color:'#758096',fontWeight:'700'},
+ confirm:{backgroundColor:'#247FA8',paddingHorizontal:15,paddingVertical:12,borderRadius:11},confirmText:{color:'#FFFFFF',fontWeight:'800'},disabled:{opacity:.45}
 });
