@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   header: { paddingTop: 4, paddingBottom: 4 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   brand: { color: '#17466A', fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
-  dateIllustration: { height: 142, overflow: 'hidden', borderRadius: 22, backgroundColor: '#DCEFF8', justifyContent: 'center', paddingHorizontal: 18, position: 'relative' },
+  dateIllustration: { height: 142, overflow: 'hidden', backgroundColor: 'transparent', justifyContent: 'center', paddingHorizontal: 18, position: 'relative' },
   illustrationSun: { position: 'absolute', width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFE4A8', right: 48, top: 17 },
   illustrationCloudOne: { position: 'absolute', width: 42, height: 13, borderRadius: 10, backgroundColor: '#F8FCFE', right: 94, top: 24, opacity: 0.9 },
   illustrationCloudTwo: { position: 'absolute', width: 31, height: 10, borderRadius: 8, backgroundColor: '#F8FCFE', right: 20, top: 49, opacity: 0.85 },
