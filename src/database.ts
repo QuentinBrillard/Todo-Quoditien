@@ -14,6 +14,8 @@ export type Task = {
   event_lead_days?: number;
   event_title?: string | null;
   event_date?: string | null;
+  is_priority?: boolean;
+  auto_priority?: boolean;
 };
 
 export type TaskReminder = { id: number; task_id: number; datetime: string; notification_id: string | null };
@@ -119,6 +121,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   if (!taskSpaceColumns.some(column => column.name === 'table_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN table_id INTEGER REFERENCES space_tables(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_list_idx ON tasks(list_id)');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_table_idx ON tasks(table_id)');
+  const taskPriorityColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!taskPriorityColumns.some(column => column.name === 'is_priority')) await db.execAsync('ALTER TABLE tasks ADD COLUMN is_priority INTEGER NOT NULL DEFAULT 0');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_priority_idx ON tasks(is_priority, done, day)');
   const taskAccountColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!taskAccountColumns.some(column => column.name === 'account_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN account_id INTEGER REFERENCES couple_accounts(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_account_idx ON tasks(account_id)');
@@ -247,10 +252,10 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY t.done ASC, CASE WHEN t.event_id IS NOT NULL THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
-    day
+    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY t.done ASC, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
+    day, day, day
   );
-  return rows.map(row => ({ ...row, done: row.done === 1 }));
+  return rows.map(row => ({ ...row, done: row.done === 1, is_priority: row.is_priority === 1, auto_priority: row.auto_priority === 1 }));
 }
 
 export async function rolloverOpenTasks(db: SQLiteDatabase, today: string) {
@@ -408,8 +413,8 @@ export async function setTaskDone(db: SQLiteDatabase, id: number, done: boolean)
 }
 
 export async function getTaskById(db: SQLiteDatabase, id: number): Promise<Task | null> {
-  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.table_id, t.account_id, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
-  return row ? { ...row, done: row.done === 1 } : null;
+  const row = await db.getFirstAsync<any>('SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.table_id, t.account_id, t.is_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.id = ?', id);
+  return row ? { ...row, done: row.done === 1, is_priority: row.is_priority === 1 } : null;
 }
 
 export type TaskList = { id: number; name: string; created_at: string; task_count: number; item_count: number };
@@ -514,6 +519,12 @@ export async function setTaskList(db: SQLiteDatabase, taskId: number, listId: nu
 
 export async function getTaskReminders(db: SQLiteDatabase, taskId: number): Promise<TaskReminder[]> {
   return db.getAllAsync<TaskReminder>('SELECT id, task_id, datetime, notification_id FROM task_reminders WHERE task_id = ? ORDER BY datetime ASC', taskId);
+}
+
+export async function setTaskPriority(db: SQLiteDatabase, id: number, priority: boolean) {
+  const task = await getTaskById(db, id);
+  if (task) await assertDayEditable(db, task.day);
+  await db.runAsync('UPDATE tasks SET is_priority = ? WHERE id = ?', priority ? 1 : 0, id);
 }
 
 export async function updateTaskTitle(db: SQLiteDatabase, id: number, title: string) {
