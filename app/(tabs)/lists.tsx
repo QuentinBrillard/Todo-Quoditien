@@ -105,20 +105,20 @@ export default function SpacesTabScreen() {
       </View>
 
       <View style={s.createRow}>
-        <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
-        <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
-        <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={21} color="#247FA8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
+        <Pressable onPress={() => openCreate('list')} style={s.createButton}><Ionicons name="list-outline" size={19} color="#247FA8"/><Text style={s.createText}>Nouvelle liste</Text></Pressable>
+        <Pressable onPress={() => openCreate('table')} style={s.createButton}><Ionicons name="grid-outline" size={19} color="#247FA8"/><Text style={s.createText}>Nouveau tableau</Text></Pressable>
+        <Pressable onPress={() => openCreate('account')} style={s.createButton}><Ionicons name="wallet-outline" size={19} color="#247FA8"/><Text style={s.createText}>Nouveau compte</Text></Pressable>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.filters}>
+      <View style={s.filters}>
         {([{key:'all',label:'Tous',count:totalSpaces,icon:'apps-outline'},{key:'list',label:'Listes',count:lists.length,icon:'list-outline'},{key:'table',label:'Tableaux',count:tables.length,icon:'grid-outline'},{key:'account',label:'Comptes',count:accounts.length,icon:'wallet-outline'}] as const).map(option=>
           <Pressable key={option.key} onPress={()=>setFilter(option.key)} style={[s.filterChip,filter===option.key&&s.filterChipActive]}>
-            <Ionicons name={option.icon} size={17} color={filter===option.key?'#FFFFFF':'#718099'}/>
+            <Ionicons name={option.icon} size={15} color={filter===option.key?'#FFFFFF':'#718099'}/>
             <Text style={[s.filterText,filter===option.key&&s.filterTextActive]}>{option.label}</Text>
             <Text style={[s.filterCount,filter===option.key&&s.filterCountActive]}>{option.count}</Text>
           </Pressable>
         )}
-      </ScrollView>
+      </View>
 
       <View style={s.resultsHeader}>
         <Text style={s.resultsTitle}>{filter==='all'?'Tous mes espaces':filter==='list'?'Mes listes':filter==='table'?'Mes tableaux':'Mes comptes'}</Text>
@@ -164,37 +164,37 @@ export default function SpacesTabScreen() {
 
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:'#F5F9FC'},
- container:{paddingHorizontal:20,paddingTop:12,paddingBottom:34,flexGrow:1},
- header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:8,marginBottom:8},
+ container:{paddingHorizontal:20,paddingTop:10,paddingBottom:28,flexGrow:1},
+ header:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,marginTop:5,marginBottom:2},
  heading:{flex:1},title:{fontSize:30,fontWeight:'800',color:'#202B45',letterSpacing:-.6},subtitle:{fontSize:13,color:'#758096',marginTop:5},
- warehouseHero:{height:150,marginBottom:12,position:'relative',overflow:'hidden',justifyContent:'flex-end',alignItems:'center'},
+ warehouseHero:{height:125,marginBottom:8,position:'relative',overflow:'hidden',justifyContent:'flex-end',alignItems:'center'},
  warehouseGlow:{position:'absolute',width:250,height:145,borderRadius:100,backgroundColor:'#E2F2FA',right:12,top:2},
  warehouseLamp:{position:'absolute',top:0,right:125,alignItems:'center'},lampShade:{width:34,height:15,borderBottomLeftRadius:18,borderBottomRightRadius:18,backgroundColor:'#17466A'},lampLight:{width:48,height:48,borderRadius:24,backgroundColor:'#FFE9B8',opacity:.28,marginTop:-2},
  plantPot:{position:'absolute',bottom:10,left:45,width:24,height:22,borderBottomLeftRadius:5,borderBottomRightRadius:5,backgroundColor:'#A7C9D7',alignItems:'center'},
  plantStem:{position:'absolute',width:2,height:35,backgroundColor:'#398F79',top:-30},
  plantLeafLeft:{position:'absolute',width:19,height:10,borderRadius:18,backgroundColor:'#72B99C',top:-25,left:-10,transform:[{rotate:'-35deg'}]},
  plantLeafRight:{position:'absolute',width:20,height:11,borderRadius:18,backgroundColor:'#8BCBAE',top:-35,left:9,transform:[{rotate:'35deg'}]},
- rack:{width:218,height:128,position:'relative',marginBottom:8},
+ rack:{width:205,height:112,position:'relative',marginBottom:5},
  rackPostLeft:{position:'absolute',left:4,top:0,bottom:0,width:8,backgroundColor:'#247FA8',borderRadius:3},
  rackPostRight:{position:'absolute',right:4,top:0,bottom:0,width:8,backgroundColor:'#247FA8',borderRadius:3},
  rackShelf:{position:'absolute',left:0,right:0,height:9,backgroundColor:'#176D94',borderRadius:3,zIndex:3},
- rackShelfTop:{top:57},rackShelfBottom:{bottom:0},
+ rackShelfTop:{top:51},rackShelfBottom:{bottom:0},
  warehouseBox:{position:'absolute',width:88,height:48,backgroundColor:'#F3C879',borderWidth:2,borderColor:'#D9A94F',borderRadius:5,alignItems:'center',justifyContent:'center',shadowColor:'#17466A',shadowOpacity:.08,shadowRadius:3,elevation:2},
- boxList:{left:17,top:8},boxTable:{right:17,top:8,backgroundColor:'#E9F3F8'},boxAccount:{left:65,bottom:10,backgroundColor:'#E9F3F8'},
+ boxList:{left:14,top:6},boxTable:{right:14,top:6,backgroundColor:'#E9F3F8'},boxAccount:{left:59,bottom:8,backgroundColor:'#E9F3F8'},
  floorBox:{position:'absolute',right:35,bottom:8,width:48,height:40,backgroundColor:'#D8A85C',borderRadius:4,borderWidth:1,borderColor:'#C79448'},
  boxTape:{position:'absolute',left:20,top:0,width:8,height:38,backgroundColor:'#F4D59A'},
- searchBox:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:17,paddingHorizontal:15,height:50,marginBottom:13},
+ searchBox:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:16,paddingHorizontal:15,height:48,marginBottom:11},
  searchInput:{flex:1,color:'#202B45',fontSize:14},
- createRow:{flexDirection:'row',gap:7,marginBottom:15},
- createButton:{flex:1,minWidth:0,minHeight:65,alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:3,paddingVertical:9,backgroundColor:'#E5F3FA',borderWidth:1,borderColor:'#D7EAF3',borderRadius:15},
- createText:{fontSize:10,fontWeight:'800',color:'#176D94',textAlign:'center'},
- filters:{gap:8,paddingBottom:4},
- filterChip:{flexDirection:'row',alignItems:'center',gap:6,borderWidth:1,borderColor:'#D6E3EE',backgroundColor:'#FFFFFF',borderRadius:22,paddingHorizontal:12,paddingVertical:9},
+ createRow:{flexDirection:'row',gap:8,marginBottom:13},
+ createButton:{flex:1,minWidth:0,height:58,alignItems:'center',justifyContent:'center',gap:4,paddingHorizontal:3,backgroundColor:'#E5F3FA',borderWidth:1,borderColor:'#D7EAF3',borderRadius:14},
+ createText:{fontSize:9,fontWeight:'800',color:'#176D94',textAlign:'center'},
+ filters:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:5,marginBottom:1},
+ filterChip:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:4,height:38,flexGrow:0,flexShrink:1,borderWidth:1,borderColor:'#D6E3EE',backgroundColor:'#FFFFFF',borderRadius:19,paddingHorizontal:8,paddingVertical:0},
  filterChipActive:{backgroundColor:'#176D94',borderColor:'#176D94'},
- filterText:{fontSize:12,fontWeight:'700',color:'#53647E'},filterTextActive:{color:'#FFFFFF'},
- filterCount:{fontSize:10,fontWeight:'800',color:'#176D94',backgroundColor:'#E2F1F8',overflow:'hidden',borderRadius:10,paddingHorizontal:6,paddingVertical:2},
+ filterText:{fontSize:10,fontWeight:'700',color:'#53647E'},filterTextActive:{color:'#FFFFFF'},
+ filterCount:{fontSize:9,fontWeight:'800',color:'#176D94',backgroundColor:'#E2F1F8',overflow:'hidden',borderRadius:9,paddingHorizontal:5,paddingVertical:2},
  filterCountActive:{color:'#FFFFFF',backgroundColor:'#318EAA'},
- resultsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:17,marginBottom:10},
+ resultsHeader:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:14,marginBottom:9},
  resultsTitle:{fontSize:18,fontWeight:'800',color:'#202B45'},resultsCount:{fontSize:11,color:'#8290A4',fontWeight:'700'},
  spaceCard:{flexDirection:'row',alignItems:'center',gap:2,backgroundColor:'#FFFFFF',borderWidth:1,borderColor:'#DDEAF2',borderRadius:19,padding:10,marginBottom:9},
  spaceMain:{flex:1,minWidth:0,flexDirection:'row',alignItems:'center',gap:11},
