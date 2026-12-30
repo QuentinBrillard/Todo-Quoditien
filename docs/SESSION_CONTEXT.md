@@ -102,3 +102,15 @@ Implémentation poussée dans `app/(tabs)/lists.tsx` :
 - Navigation, destinations, stockage SQLite et fonctionnalités existantes conservés.
 
 Commits : `d9b4c48` (refonte initiale), `33e454c` (correction des styles/actions). Aucun build Expo n'a été lancé après ces modifications.
+
+## Refonte de l’écran Agenda — 30 décembre 2026
+
+À la demande de l'utilisateur, l'écran Agenda a été harmonisé avec Aujourd'hui et Espaces, sur la base de la maquette validée :
+- Marque Memento en haut, accès aux modèles d'événements et profil conservés.
+- Titre Agenda et sous-titre « Organise tes journées sereinement ».
+- Illustration de calendrier en React Native (calendrier, cases cochées, feuillage abstrait), sans asset image externe.
+- Carte mensuelle blanche, bordure bleu pâle, boutons de navigation plus doux.
+- Cartes d'événements enrichies d'un pictogramme par type : école/vacances, fête française, événement personnel.
+- Couleurs de catégories conservées et tâches associées / édition / suppression inchangées.
+
+Commit : `0b0d8fb`. Aucun build Expo lancé après cette modification. Vérifier visuellement et tester les interactions dans Expo Go ou un build ultérieur uniquement si l'utilisateur le demande.
