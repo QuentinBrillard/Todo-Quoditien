@@ -142,7 +142,7 @@ export default function EventSeriesScreen() {
             </View>
           ) : <>
             <View style={styles.hero}>
-              <View style={styles.heroIcon}><Ionicons name="repeat" size={23} color="#6559E8" /></View>
+              <View style={styles.heroIcon}><Ionicons name="repeat" size={23} color="#247FA8" /></View>
               <Text style={styles.eyebrow}>ÉVÉNEMENT RÉCURRENT</Text>
               <Text style={styles.heroTitle}>{series.title}</Text>
               <Text style={styles.heroMeta}>{frequencyLabel} · {series.occurrence_count} occurrences</Text>
@@ -191,30 +191,30 @@ export default function EventSeriesScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F7FC' },
+  safe: { flex: 1, backgroundColor: '#F5F9FC' },
   flex: { flex: 1 },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: 12, paddingBottom: 36 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 20 },
   back: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   backPlaceholder: { width: 40 },
   headerTitle: { flex: 1, color: '#202B45', fontSize: 20, fontWeight: '800', textAlign: 'center' },
-  hero: { backgroundColor: '#F0EEFF', borderRadius: 20, padding: 18, marginBottom: 15 },
+  hero: { backgroundColor: '#E4F3FA', borderRadius: 20, padding: 18, marginBottom: 15 },
   heroIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  eyebrow: { color: '#6559E8', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  eyebrow: { color: '#247FA8', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: '#202B45', fontSize: 21, fontWeight: '800', marginTop: 5 },
   heroMeta: { color: '#758096', fontSize: 12, marginTop: 5 },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 18, padding: 16, marginBottom: 13 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DCE8EE', borderRadius: 18, padding: 16, marginBottom: 13 },
   sectionTitle: { color: '#202B45', fontSize: 16, fontWeight: '800' },
   helper: { color: '#929BAD', fontSize: 12, lineHeight: 18, marginTop: 6, marginBottom: 12 },
-  input: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#202B45', fontSize: 14 },
-  primaryButton: { backgroundColor: '#6559E8', borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 10 },
+  input: { borderWidth: 1, borderColor: '#DCE6EC', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#202B45', fontSize: 14 },
+  primaryButton: { backgroundColor: '#247FA8', borderRadius: 12, paddingVertical: 12, alignItems: 'center', marginTop: 10 },
   primaryText: { color: '#fff', fontSize: 13, fontWeight: '800' },
   disabled: { opacity: 0.45 },
-  addRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingLeft: 12, paddingRight: 5 },
+  addRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#DCE6EC', borderRadius: 12, paddingLeft: 12, paddingRight: 5 },
   taskInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 13, paddingVertical: 12 },
-  addButton: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#6559E8', alignItems: 'center', justifyContent: 'center' },
+  addButton: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#247FA8', alignItems: 'center', justifyContent: 'center' },
   templateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F0F2F6' },
-  templateIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#EAF6EF', alignItems: 'center', justifyContent: 'center' },
+  templateIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#E4F4EF', alignItems: 'center', justifyContent: 'center' },
   templateTitle: { flex: 1, color: '#26334B', fontSize: 13, fontWeight: '700' },
   deleteButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   emptyTasks: { color: '#929BAD', fontSize: 12, paddingVertical: 14 },
