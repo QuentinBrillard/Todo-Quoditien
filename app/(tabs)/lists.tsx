@@ -150,8 +150,8 @@ export default function SpacesTabScreen() {
             </View>
             <Ionicons name="chevron-forward" size={20} color="#718099"/>
           </Pressable>
-          <Pressable onPress={()=>openRename({kind:space.kind,item})} style={s.action}><Ionicons name="ellipsis-vertical" size={19} color="#758096"/></Pressable>
-          <Pressable onPress={()=>isList?removeList(item as TaskList):isTable?removeTable(item as SpaceTable):Alert.alert('Supprimer ce compte ?',item.name,[{text:'Annuler',style:'cancel'},{text:'Supprimer',style:'destructive',onPress:async()=>{await deleteCoupleAccount(db,item.id);await refresh();}}])} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
+          <Pressable onPress={()=>space.kind==='list'?openRename({kind:'list',item:space.item}):space.kind==='table'?openRename({kind:'table',item:space.item}):openRename({kind:'account',item:space.item})} style={s.action}><Ionicons name="ellipsis-vertical" size={19} color="#758096"/></Pressable>
+          <Pressable onPress={()=>space.kind==='list'?removeList(space.item):space.kind==='table'?removeTable(space.item):Alert.alert('Supprimer ce compte ?',space.item.name,[{text:'Annuler',style:'cancel'},{text:'Supprimer',style:'destructive',onPress:async()=>{await deleteCoupleAccount(db,space.item.id);await refresh();}}])} style={s.action}><Ionicons name="trash-outline" size={17} color="#B34B58"/></Pressable>
         </View>;
       })}
       <Text style={s.note}>Chaque espace rassemble tes informations au même endroit.</Text>
@@ -171,7 +171,7 @@ const s=StyleSheet.create({
  warehouseGlow:{position:'absolute',width:250,height:145,borderRadius:100,backgroundColor:'#E2F2FA',right:12,top:2},
  warehouseLamp:{position:'absolute',top:0,right:125,alignItems:'center'},lampShade:{width:34,height:15,borderBottomLeftRadius:18,borderBottomRightRadius:18,backgroundColor:'#17466A'},lampLight:{width:48,height:48,borderRadius:24,backgroundColor:'#FFE9B8',opacity:.28,marginTop:-2},
  plantPot:{position:'absolute',bottom:10,left:45,width:24,height:22,borderBottomLeftRadius:5,borderBottomRightRadius:5,backgroundColor:'#A7C9D7',alignItems:'center'},
- plantStem:{position:'absolute,width':2,height:35,backgroundColor:'#398F79',top:-30},
+ plantStem:{position:'absolute',width:2,height:35,backgroundColor:'#398F79',top:-30},
  plantLeafLeft:{position:'absolute',width:19,height:10,borderRadius:18,backgroundColor:'#72B99C',top:-25,left:-10,transform:[{rotate:'-35deg'}]},
  plantLeafRight:{position:'absolute',width:20,height:11,borderRadius:18,backgroundColor:'#8BCBAE',top:-35,left:9,transform:[{rotate:'35deg'}]},
  rack:{width:218,height:128,position:'relative',marginBottom:8},
