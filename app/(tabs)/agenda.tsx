@@ -295,12 +295,12 @@ export default function AgendaScreen() {
                 <View style={[styles.eventIconTile, event.source === 'french' ? styles.frenchIconTile : event.source === 'school' ? styles.schoolIconTile : styles.personalIconTile]}>
                   <Ionicons name={event.source === 'school' ? 'school-outline' : event.source === 'french' ? 'sparkles-outline' : 'calendar-outline'} size={23} color={event.source === 'school' ? '#D58C19' : event.source === 'french' ? '#247FA8' : '#23966A'}/>
                 </View>
-                <Pressable style={{ flex: 1 }} onPress={() => setDetailEvent(event)} accessibilityRole="button" accessibilityLabel={`Informations sur ${event.title}`}>
+                <Pressable style={{ flex: 1 }} onPress={() => { if (event.recurrence_group_id || (event.recurrence_frequency && event.recurrence_frequency !== 'none')) setDetailEvent(event); else { setEditingEvent(event); setNewEventTitle(event.title); setNewEventTime(event.start_time || ''); setNewEventStartDate(event.date); setNewEventEndDate(event.end_date || ''); setSelectedDate(event.date); setEventModal(true); } }} accessibilityRole="button" accessibilityLabel={`Ouvrir ${event.title}`}>
                   <Text style={styles.eventTitle}>{event.title}</Text>
                   {event.start_time ? <Text style={styles.eventTime}>{event.start_time}</Text> : null}
                   <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
                 </Pressable>
-                <Pressable onPress={() => setDetailEvent(event)} hitSlop={10} style={styles.eventInfoButton}><Ionicons name="information-circle-outline" size={19} color="#6F809B"/></Pressable>
+                {(event.recurrence_group_id || (event.recurrence_frequency && event.recurrence_frequency !== 'none')) ? <Pressable onPress={() => setDetailEvent(event)} hitSlop={10} style={styles.eventInfoButton}><Ionicons name="repeat" size={19} color="#247FA8"/></Pressable> : null}
                 {event.source === 'personal' ? (
                   <Pressable onPress={() => removeEvent(event)} hitSlop={10}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
                 ) : null}
@@ -468,22 +468,34 @@ export default function AgendaScreen() {
 
       <Modal visible={!!detailEvent} transparent animationType="fade" onRequestClose={() => setDetailEvent(null)}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={styles.detailModalCard}>
             {detailEvent ? <>
+              <View style={styles.detailHero}>
+                <View style={styles.detailHeroIcon}><Ionicons name="repeat" size={30} color="#247FA8"/></View>
+                <Pressable onPress={() => setDetailEvent(null)} hitSlop={12} style={styles.detailClose}><Ionicons name="close" size={22} color="#26344D"/></Pressable>
+              </View>
+              <View style={styles.recurringBadge}><Ionicons name="repeat" size={14} color="#247FA8"/><Text style={styles.recurringBadgeText}>ÉVÉNEMENT RÉCURRENT</Text></View>
               <Text style={styles.modalTitle}>{detailEvent.title}</Text>
-              <Text style={styles.modalDate}>{dayTitle(detailEvent.date)}{detailEvent.end_date ? ` – ${dayTitle(detailEvent.end_date)}` : ''}</Text>
-              <Text style={styles.detailInfo}>{detailEvent.source === 'french' ? (detailEvent.category === 'holiday' ? 'Jour férié français' : 'Fête traditionnelle française') : detailEvent.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
-              {detailEvent.start_time ? <Text style={styles.detailInfo}>Heure : {detailEvent.start_time}</Text> : null}
-              {detailEvent.recurrence_frequency && detailEvent.recurrence_frequency !== 'none' ? <Text style={styles.detailInfo}>Répétition : {detailEvent.recurrence_frequency === 'weekly' ? 'chaque semaine' : detailEvent.recurrence_frequency === 'monthly' ? 'chaque mois' : 'chaque année'}</Text> : null}
-              {detailEvent.source === 'personal' ? <>
-                {detailEvent.recurrence_group_id ? <Pressable onPress={() => { const groupId = detailEvent.recurrence_group_id; setDetailEvent(null); if (groupId) router.push(`/event-series/${encodeURIComponent(groupId)}`); }} style={[styles.saveButton, { marginTop: 16, alignSelf: 'stretch', alignItems: 'center' }]}><Text style={styles.saveText}>Gérer toutes les occurrences</Text></Pressable> : null}
-                <View style={styles.modalActions}>
-                  <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventStartDate(detailEvent.date); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.saveButton}><Text style={styles.saveText}>Modifier cette occurrence</Text></Pressable>
-                  <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.cancelButton}><Text style={styles.cancelText}>Supprimer</Text></Pressable>
-                </View>
-              </> : <Text style={styles.helperText}>Cet événement officiel ne peut pas être modifié ni supprimé. Tu peux toutefois lui associer des tâches ci-dessous.</Text>}
+              <View style={styles.detailMetaRow}><Ionicons name="calendar-outline" size={18} color="#718099"/><Text style={styles.detailMetaText}>{dayTitle(detailEvent.date)}{detailEvent.end_date ? ` – ${dayTitle(detailEvent.end_date)}` : ''}</Text></View>
+              {detailEvent.start_time ? <View style={styles.detailMetaRow}><Ionicons name="time-outline" size={18} color="#718099"/><Text style={styles.detailMetaText}>{detailEvent.start_time}</Text></View> : null}
+              <View style={styles.detailMetaRow}><Ionicons name="pricetag-outline" size={18} color="#718099"/><Text style={styles.detailMetaText}>Événement personnel</Text></View>
+              <View style={styles.detailSeparator}/>
+              <Text style={styles.detailSectionTitle}>Modifier</Text>
+              <Pressable onPress={() => { setDetailEvent(null); setEditingEvent(detailEvent); setNewEventTitle(detailEvent.title); setNewEventTime(detailEvent.start_time || ''); setNewEventStartDate(detailEvent.date); setNewEventEndDate(detailEvent.end_date || ''); setSelectedDate(detailEvent.date); setEventModal(true); }} style={styles.detailOption}>
+                <View style={styles.detailOptionIcon}><Ionicons name="calendar-outline" size={21} color="#247FA8"/></View>
+                <View style={styles.detailOptionCopy}><Text style={styles.detailOptionTitle}>Cette occurrence uniquement</Text><Text style={styles.detailOptionHint}>Modifier seulement cette date</Text></View>
+                <Ionicons name="chevron-forward" size={20} color="#718099"/>
+              </Pressable>
+              <Pressable onPress={() => { const groupId = detailEvent.recurrence_group_id; setDetailEvent(null); if (groupId) router.push(`/event-series/${encodeURIComponent(groupId)}`); }} style={styles.detailOption}>
+                <View style={styles.detailOptionIcon}><Ionicons name="repeat" size={21} color="#247FA8"/></View>
+                <View style={styles.detailOptionCopy}><Text style={styles.detailOptionTitle}>Toute la série</Text><Text style={styles.detailOptionHint}>Modifier toutes les occurrences</Text></View>
+                <Ionicons name="chevron-forward" size={20} color="#718099"/>
+              </Pressable>
+              <View style={styles.detailFooter}>
+                <Pressable onPress={() => { setDetailEvent(null); removeEvent(detailEvent); }} style={styles.detailDelete}><Ionicons name="trash-outline" size={17} color="#C83D3D"/><Text style={styles.detailDeleteText}>Supprimer</Text></Pressable>
+                <Pressable onPress={() => setDetailEvent(null)} style={styles.detailCloseButton}><Text style={styles.detailCloseText}>Fermer</Text></Pressable>
+              </View>
             </> : null}
-            <View style={styles.modalActions}><Pressable onPress={() => setDetailEvent(null)} style={styles.cancelButton}><Text style={styles.cancelText}>Fermer</Text></Pressable></View>
           </View>
         </View>
       </Modal>
@@ -593,8 +605,28 @@ const styles = StyleSheet.create({
   repeatChoiceTextSelected: { color: '#247FA8' },
   helperText: { color: '#929BAD', fontSize: 11, lineHeight: 16, marginTop: 10 },
   detailInfo: { color: '#46516A', fontSize: 13, marginTop: 8 },
+  detailModalCard: { backgroundColor: '#FFFFFF', borderRadius: 28, padding: 0, overflow: 'hidden', shadowColor: '#173A54', shadowOpacity: 0.18, shadowRadius: 24, elevation: 12 },
+  detailHero: { height: 94, backgroundColor: '#E4F3FA', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' },
+  detailHeroIcon: { width: 58, height: 58, borderRadius: 18, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#CDE6F1' },
+  detailClose: { position: 'absolute', right: 15, top: 14, width: 38, height: 38, borderRadius: 19, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  recurringBadge: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#E7F4FA', borderRadius: 18, paddingHorizontal: 11, paddingVertical: 7, marginHorizontal: 20, marginTop: 17 },
+  recurringBadgeText: { color: '#247FA8', fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
   modalCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20 },
   modalTitle: { color: '#202B45', fontSize: 19, fontWeight: '800' },
+  detailMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 11, marginHorizontal: 22, marginTop: 13 },
+  detailMetaText: { color: '#526078', fontSize: 14, fontWeight: '600' },
+  detailSeparator: { height: 1, backgroundColor: '#E9EFF4', marginHorizontal: 20, marginTop: 20, marginBottom: 17 },
+  detailSectionTitle: { color: '#202B45', fontSize: 16, fontWeight: '900', marginHorizontal: 20, marginBottom: 10 },
+  detailOption: { flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#F0F7FB', borderRadius: 16, marginHorizontal: 16, marginTop: 8, padding: 12 },
+  detailOptionIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  detailOptionCopy: { flex: 1 },
+  detailOptionTitle: { color: '#26344D', fontSize: 13, fontWeight: '800' },
+  detailOptionHint: { color: '#718099', fontSize: 11, marginTop: 3 },
+  detailFooter: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 17, marginTop: 8, borderTopWidth: 1, borderTopColor: '#EDF1F5' },
+  detailDelete: { flex: 1, minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: 14, borderWidth: 1, borderColor: '#F0C8CB', backgroundColor: '#FFF8F8' },
+  detailDeleteText: { color: '#C83D3D', fontSize: 13, fontWeight: '800' },
+  detailCloseButton: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#EDF3F7' },
+  detailCloseText: { color: '#26344D', fontSize: 13, fontWeight: '800' },
   modalDate: { color: '#758096', fontSize: 12, marginTop: 5, marginBottom: 15, textTransform: 'capitalize' },
   modalInput: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 12, paddingHorizontal: 13, paddingVertical: 12, color: '#202B45', fontSize: 14 },
   timePickerTrigger: { marginTop: 9, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
