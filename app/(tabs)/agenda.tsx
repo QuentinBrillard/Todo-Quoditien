@@ -182,7 +182,37 @@ export default function AgendaScreen() {
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.keyboardAvoid} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><View style={styles.headerActions}><Pressable accessibilityRole="button" accessibilityLabel="Gérer les événements types" onPress={() => router.push("/event-types")} style={styles.eventTypesButton}><Ionicons name="copy-outline" size={19} color="#247FA8" /></Pressable><ProfileButton /></View></View>
+        <View style={styles.brandRow}>
+          <Text style={styles.brand}>Memento</Text>
+          <View style={styles.headerActions}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Gérer les événements types" onPress={() => router.push("/event-types")} style={styles.eventTypesButton}><Ionicons name="copy-outline" size={19} color="#247FA8" /></Pressable>
+            <ProfileButton />
+          </View>
+        </View>
+        <View style={styles.hero}>
+          <View style={styles.heroCopy}>
+            <Text style={styles.title}>Agenda</Text>
+            <Text style={styles.subtitle}>Organise tes journées sereinement</Text>
+          </View>
+          <View style={styles.heroArt} accessibilityLabel="Illustration d’un calendrier">
+            <View style={styles.heroGlow}/>
+            <View style={styles.heroPlantLeft}/>
+            <View style={styles.heroPlantRight}/>
+            <View style={styles.heroCalendar}>
+              <View style={styles.heroCalendarTop}/>
+              <View style={styles.heroRingOne}/>
+              <View style={styles.heroRingTwo}/>
+              <View style={styles.heroTiles}>
+                <View style={styles.heroTile}><Ionicons name="checkmark" size={15} color="#247FA8"/></View>
+                <View style={styles.heroTile}/>
+                <View style={styles.heroTile}><Ionicons name="checkmark" size={15} color="#247FA8"/></View>
+                <View style={styles.heroTile}><Ionicons name="checkmark" size={15} color="#247FA8"/></View>
+                <View style={styles.heroTile}/>
+                <View style={styles.heroTile}/>
+              </View>
+            </View>
+          </View>
+        </View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <Pressable onPress={() => changeMonth(-1)} style={styles.monthButton}>
@@ -262,11 +292,15 @@ export default function AgendaScreen() {
             <View key={event.id} style={styles.eventCard}>
               <View style={styles.eventTop}>
                 <View style={[styles.eventMarker, event.source === 'french' ? styles.frenchMarker : event.source === 'school' ? styles.schoolMarker : styles.personalMarker]} />
+                <View style={[styles.eventIconTile, event.source === 'french' ? styles.frenchIconTile : event.source === 'school' ? styles.schoolIconTile : styles.personalIconTile]}>
+                  <Ionicons name={event.source === 'school' ? 'school-outline' : event.source === 'french' ? 'sparkles-outline' : 'calendar-outline'} size={23} color={event.source === 'school' ? '#D58C19' : event.source === 'french' ? '#247FA8' : '#23966A'}/>
+                </View>
                 <Pressable style={{ flex: 1 }} onPress={() => setDetailEvent(event)} accessibilityRole="button" accessibilityLabel={`Informations sur ${event.title}`}>
                   <Text style={styles.eventTitle}>{event.title}</Text>
                   {event.start_time ? <Text style={styles.eventTime}>{event.start_time}</Text> : null}
-                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'} · Voir les infos</Text>
+                  <Text style={styles.eventType}>{event.source === 'french' ? (event.category === 'holiday' ? 'Jour férié' : 'Fête traditionnelle') : event.source === 'school' ? `Vacances scolaires · zone ${schoolZone}` : 'Événement personnel'}</Text>
                 </Pressable>
+                <Pressable onPress={() => setDetailEvent(event)} hitSlop={10} style={styles.eventInfoButton}><Ionicons name="information-circle-outline" size={19} color="#6F809B"/></Pressable>
                 {event.source === 'personal' ? (
                   <Pressable onPress={() => removeEvent(event)} hitSlop={10}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
                 ) : null}
@@ -461,13 +495,27 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F9FC' },
   keyboardAvoid: { flex: 1 },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 4, marginBottom: 4 },
+  brand: { color: '#17466A', fontSize: 23, fontWeight: '900', letterSpacing: -0.8 },
+  hero: { minHeight: 125, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  heroCopy: { flex: 1, minWidth: 0, zIndex: 2 },
+  subtitle: { color: '#718099', fontSize: 13, lineHeight: 18, marginTop: -10, maxWidth: 210 },
+  heroArt: { width: 170, height: 125, position: 'relative', alignItems: 'center', justifyContent: 'flex-end', marginLeft: -20 },
+  heroGlow: { position: 'absolute', width: 155, height: 105, borderRadius: 60, backgroundColor: '#DFF1FA', right: 4, bottom: 4 },
+  heroCalendar: { width: 105, height: 91, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#B8DCEC', borderRadius: 12, overflow: 'hidden', transform: [{ rotate: '-3deg' }], marginBottom: 8, elevation: 2 },
+  heroCalendarTop: { height: 20, backgroundColor: '#247FA8' },
+  heroRingOne: { position: 'absolute', zIndex: 3, top: -5, left: 20, width: 8, height: 19, borderWidth: 3, borderColor: '#176D94', borderRadius: 5 },
+  heroRingTwo: { position: 'absolute', zIndex: 3, top: -5, right: 20, width: 8, height: 19, borderWidth: 3, borderColor: '#176D94', borderRadius: 5 },
+  heroTiles: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', padding: 8, gap: 5 },
+  heroTile: { width: 23, height: 20, borderRadius: 4, backgroundColor: '#E4F2F8', alignItems: 'center', justifyContent: 'center' },
+  heroPlantLeft: { position: 'absolute', left: 7, bottom: 24, width: 32, height: 13, borderRadius: 20, backgroundColor: '#8CCBAE', transform: [{ rotate: '-38deg' }] },
+  heroPlantRight: { position: 'absolute', right: 0, bottom: 35, width: 35, height: 13, borderRadius: 20, backgroundColor: '#72B99C', transform: [{ rotate: '-55deg' }] },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   eventTypesButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#E6F3F9', alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, color: '#202B45', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
-  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 22, padding: 17 },
+  title: { color: '#202B45', fontSize: 34, lineHeight: 39, fontWeight: '800', letterSpacing: -1.1, marginBottom: 13 },
+  calendarCard: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DDEAF2', borderRadius: 24, padding: 17, shadowColor: '#6B9BB7', shadowOpacity: 0.06, shadowRadius: 12, elevation: 2 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F5F9FC', alignItems: 'center', justifyContent: 'center' },
+  monthButton: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#EDF6FB', alignItems: 'center', justifyContent: 'center' },
   monthTitle: { color: '#202B45', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
@@ -508,8 +556,13 @@ const styles = StyleSheet.create({
   completedTitle: { color: '#246B4C', fontSize: 13, fontWeight: '800' },
   completedTask: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
   completedTaskText: { flex: 1, color: '#527361', fontSize: 13, textDecorationLine: 'line-through' },
-  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 20, padding: 17, marginBottom: 12 },
-  eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  eventCard: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DDEAF2', borderRadius: 20, padding: 13, marginBottom: 11, shadowColor: '#6B9BB7', shadowOpacity: 0.05, shadowRadius: 8, elevation: 1 },
+  eventTop: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  eventIconTile: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  frenchIconTile: { backgroundColor: '#E4F2F8' },
+  schoolIconTile: { backgroundColor: '#FFF0D5' },
+  personalIconTile: { backgroundColor: '#DDF5EA' },
+  eventInfoButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#EFF6FB', alignItems: 'center', justifyContent: 'center' },
   eventMarker: { width: 9, height: 34, borderRadius: 5 },
   frenchMarker: { backgroundColor: '#247FA8' },
   personalMarker: { backgroundColor: '#27A66F' },
