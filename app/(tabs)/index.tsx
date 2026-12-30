@@ -124,6 +124,18 @@ export default function HomeScreen() {
                   <View style={styles.illustrationCloudTwo} />
                   <View style={styles.illustrationHillBack} />
                   <View style={styles.illustrationHillFront} />
+                  <View style={styles.illustrationCalendar}>
+                    <View style={styles.calendarBinding}><View style={styles.calendarRing}/><View style={styles.calendarRing}/><View style={styles.calendarRing}/></View>
+                    <View style={styles.calendarPaper}>
+                      <View style={styles.calendarGrid}>
+                        <View style={styles.calendarDayChecked}><Ionicons name="checkmark" size={12} color="#FFFFFF"/></View>
+                        <View style={styles.calendarDay}/><View style={styles.calendarDay}/>
+                        <View style={styles.calendarDay}/><View style={styles.calendarDay}/><View style={styles.calendarDay}/>
+                      </View>
+                    </View>
+                  </View>
+                  <View style={styles.illustrationLeafOne}/>
+                  <View style={styles.illustrationLeafTwo}/>
                   <View style={styles.dateContent}>
                     <Text style={styles.dateEyebrow}>AUJOURD’HUI</Text>
                     <Text style={styles.date}>{headingDate}</Text>
@@ -216,13 +228,22 @@ const styles = StyleSheet.create({
   header: { paddingTop: 4, paddingBottom: 4 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   brand: { color: '#17466A', fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
-  dateIllustration: { height: 142, overflow: 'hidden', backgroundColor: 'transparent', justifyContent: 'center', paddingHorizontal: 18, position: 'relative' },
-  illustrationSun: { position: 'absolute', width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFE4A8', right: 48, top: 17 },
-  illustrationCloudOne: { position: 'absolute', width: 42, height: 13, borderRadius: 10, backgroundColor: '#F8FCFE', right: 94, top: 24, opacity: 0.9 },
-  illustrationCloudTwo: { position: 'absolute', width: 31, height: 10, borderRadius: 8, backgroundColor: '#F8FCFE', right: 20, top: 49, opacity: 0.85 },
-  illustrationHillBack: { position: 'absolute', width: 220, height: 92, borderRadius: 110, backgroundColor: '#A8D7E8', right: -34, bottom: -54, transform: [{ scaleX: 1.3 }] },
-  illustrationHillFront: { position: 'absolute', width: 230, height: 76, borderRadius: 115, backgroundColor: '#78BDD5', right: 65, bottom: -54, transform: [{ scaleX: 1.2 }] },
-  dateContent: { zIndex: 2, maxWidth: '76%' },
+  dateIllustration: { height: 158, overflow: 'hidden', backgroundColor: 'transparent', justifyContent: 'center', paddingHorizontal: 18, position: 'relative' },
+  illustrationSun: { position: 'absolute', width: 66, height: 66, borderRadius: 33, backgroundColor: '#FFE2A0', right: 48, top: 8 },
+  illustrationCloudOne: { position: 'absolute', width: 48, height: 14, borderRadius: 10, backgroundColor: '#F8FCFE', right: 100, top: 30, opacity: 0.95 },
+  illustrationCloudTwo: { position: 'absolute', width: 38, height: 12, borderRadius: 9, backgroundColor: '#F8FCFE', right: 8, top: 55, opacity: 0.9 },
+  illustrationHillBack: { position: 'absolute', width: 245, height: 94, borderRadius: 125, backgroundColor: '#B9E0EC', right: -40, bottom: -62, transform: [{ scaleX: 1.25 }] },
+  illustrationHillFront: { position: 'absolute', width: 260, height: 82, borderRadius: 130, backgroundColor: '#79C1D7', right: 72, bottom: -66, transform: [{ scaleX: 1.2 }] },
+  illustrationCalendar: { position: 'absolute', right: 30, bottom: 13, width: 104, height: 82, zIndex: 2, transform: [{ rotate: '7deg' }] },
+  calendarBinding: { height: 13, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', zIndex: 2 },
+  calendarRing: { width: 7, height: 17, borderWidth: 2.5, borderColor: '#176D94', borderRadius: 5, backgroundColor: '#F8FCFE', marginTop: -4 },
+  calendarPaper: { flex: 1, backgroundColor: '#F9FCFE', borderWidth: 2, borderColor: '#4D9EB9', borderRadius: 9, padding: 8, shadowColor: '#17466A', shadowOpacity: 0.14, shadowRadius: 5, elevation: 3 },
+  calendarGrid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignContent: 'center', justifyContent: 'center' },
+  calendarDay: { width: 20, height: 17, borderRadius: 4, backgroundColor: '#D9EEF5' },
+  calendarDayChecked: { width: 20, height: 17, borderRadius: 5, backgroundColor: '#48A8C1', alignItems: 'center', justifyContent: 'center' },
+  illustrationLeafOne: { position: 'absolute', width: 48, height: 17, borderRadius: 30, backgroundColor: '#72BDA9', right: 124, bottom: 34, transform: [{ rotate: '34deg' }], zIndex: 2 },
+  illustrationLeafTwo: { position: 'absolute', width: 43, height: 16, borderRadius: 30, backgroundColor: '#8ACDBA', right: 6, bottom: 27, transform: [{ rotate: '-48deg' }], zIndex: 2 },
+  dateContent: { zIndex: 3, maxWidth: '68%' },
   dateEyebrow: { color: '#247FA8', fontSize: 10, fontWeight: '900', letterSpacing: 1.3, marginBottom: 7 },
   date: { color: '#17466A', fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.7, textTransform: 'capitalize' },
   mantra: { backgroundColor: '#E6F3F9', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 0, borderWidth: 1, borderColor: '#D7EAF3' },
