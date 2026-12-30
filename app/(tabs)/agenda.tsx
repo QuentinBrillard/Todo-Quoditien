@@ -64,7 +64,7 @@ export default function AgendaScreen() {
   }, [refresh]));
 
 
-  const selectedEvents = useMemo(() => events.filter(event => event.date <= selectedDate && (event.end_date || event.date) >= selectedDate), [events, selectedDate]);
+  const selectedEvents = useMemo(() => events.filter(event => event.date <= selectedDate && (event.end_date || event.date) >= selectedDate).sort((a, b) => { const priority = { personal: 0, french: 1, school: 2 }; return priority[a.source] - priority[b.source] || (a.start_time || '').localeCompare(b.start_time || '') || a.title.localeCompare(b.title, 'fr'); }), [events, selectedDate]);
   const days = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
     const last = new Date(month.getFullYear(), month.getMonth() + 1, 0);
