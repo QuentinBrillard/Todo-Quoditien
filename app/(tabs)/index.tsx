@@ -114,7 +114,21 @@ export default function HomeScreen() {
           ListHeaderComponent={
             <View>
               <View style={styles.header}>
-                <View style={styles.titleRow}><Text style={styles.date}>{headingDate}</Text><ProfileButton /></View>
+                <View style={styles.topBar}>
+                  <Text style={styles.brand}>Memento</Text>
+                  <ProfileButton />
+                </View>
+                <View style={styles.dateIllustration}>
+                  <View style={styles.illustrationSun} />
+                  <View style={styles.illustrationCloudOne} />
+                  <View style={styles.illustrationCloudTwo} />
+                  <View style={styles.illustrationHillBack} />
+                  <View style={styles.illustrationHillFront} />
+                  <View style={styles.dateContent}>
+                    <Text style={styles.dateEyebrow}>AUJOURD’HUI</Text>
+                    <Text style={styles.date}>{headingDate}</Text>
+                  </View>
+                </View>
                 <View style={styles.mantra}>
                   <Text style={styles.mantraLabel}>LE MANTRA DU JOUR</Text>
                   <Text style={styles.mantraText}>{dailyMantra}</Text>
@@ -200,8 +214,17 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#F5F9FC' },
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
   header: { paddingTop: 4, paddingBottom: 4 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  date: { flex: 1, color: '#202B45', fontSize: 25, lineHeight: 31, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
+  brand: { color: '#17466A', fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
+  dateIllustration: { height: 142, overflow: 'hidden', borderRadius: 22, backgroundColor: '#DCEFF8', justifyContent: 'center', paddingHorizontal: 18, position: 'relative' },
+  illustrationSun: { position: 'absolute', width: 58, height: 58, borderRadius: 29, backgroundColor: '#FFE4A8', right: 48, top: 17 },
+  illustrationCloudOne: { position: 'absolute', width: 42, height: 13, borderRadius: 10, backgroundColor: '#F8FCFE', right: 94, top: 24, opacity: 0.9 },
+  illustrationCloudTwo: { position: 'absolute', width: 31, height: 10, borderRadius: 8, backgroundColor: '#F8FCFE', right: 20, top: 49, opacity: 0.85 },
+  illustrationHillBack: { position: 'absolute', width: 220, height: 92, borderRadius: 110, backgroundColor: '#A8D7E8', right: -34, bottom: -54, transform: [{ scaleX: 1.3 }] },
+  illustrationHillFront: { position: 'absolute', width: 230, height: 76, borderRadius: 115, backgroundColor: '#78BDD5', right: 65, bottom: -54, transform: [{ scaleX: 1.2 }] },
+  dateContent: { zIndex: 2, maxWidth: '76%' },
+  dateEyebrow: { color: '#247FA8', fontSize: 10, fontWeight: '900', letterSpacing: 1.3, marginBottom: 7 },
+  date: { color: '#17466A', fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.7, textTransform: 'capitalize' },
   mantra: { backgroundColor: '#E6F3F9', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 0, borderWidth: 1, borderColor: '#D7EAF3' },
   mantraLabel: { color: '#247FA8', fontSize: 10, letterSpacing: 0.1, fontWeight: '800', marginBottom: 4 },
   mantraText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
