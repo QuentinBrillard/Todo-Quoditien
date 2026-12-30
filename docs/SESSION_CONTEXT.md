@@ -62,19 +62,12 @@ Un ancien APK version 1.0.2 avait affiché sur le téléphone « App not install
 
 ## Demande fonctionnelle encore ouverte : ordre des événements
 
-L'utilisateur a signalé :
-> Les vacances et les évènements français apparaissent en dernier dans aujourd'hui et dans l'agenda.
+L'utilisateur a choisi l'ordre d'affichage :
+1. Événements personnels (`source = 'personal'`).
+2. Événements français (`source = 'french'`).
+3. Vacances scolaires (`source = 'school'`).
 
-Le code actuel charge :
-- Aujourd'hui via `getEventsForDay` dans `src/database.ts`, SQL actuel : `ORDER BY start_time, title`.
-- Agenda via `getEventsForMonth` dans `src/database.ts`, SQL actuel : `ORDER BY date, start_time, title`.
-- `app/(tabs)/agenda.tsx` filtre ensuite les événements du jour sélectionné via `selectedEvents`.
-
-L'assistant a demandé à l'utilisateur quel ordre il souhaite :
-- événements personnels d'abord, puis vacances scolaires et événements français ;
-- ou vacances et événements français d'abord, puis événements personnels.
-
-**L'utilisateur n'a pas encore répondu à cette question.** Ne pas inventer le nouvel ordre. Reprendre en lui demandant cette préférence, ou attendre sa réponse. Puis implémenter un tri cohérent dans les deux écrans, idéalement centralisé dans les requêtes SQL ou un comparateur commun, en distinguant clairement les sources/types existants (`source`, `category`) après inspection des valeurs réellement utilisées dans `src/database.ts`.
+Ce tri est implémenté dans `src/database.ts` pour les deux requêtes : `getEventsForDay` (Aujourd'hui) et `getEventsForMonth` (Agenda). Dans Agenda, le tri conserve la date en premier, puis applique la priorité de source au sein de chaque date. Ordre SQL : `CASE source WHEN 'personal' THEN 0 WHEN 'french' THEN 1 WHEN 'school' THEN 2 ELSE 3 END`, puis heure et titre. Commit d'implémentation : `e3c7fe7`.
 
 ## Fichiers principaux
 
