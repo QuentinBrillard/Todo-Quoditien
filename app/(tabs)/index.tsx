@@ -124,18 +124,15 @@ export default function HomeScreen() {
                   <View style={styles.illustrationCloudTwo} />
                   <View style={styles.illustrationHillBack} />
                   <View style={styles.illustrationHillFront} />
-                  <View style={styles.illustrationCalendar}>
-                    <View style={styles.calendarBinding}><View style={styles.calendarRing}/><View style={styles.calendarRing}/><View style={styles.calendarRing}/></View>
-                    <View style={styles.calendarPaper}>
-                      <View style={styles.calendarGrid}>
-                        <View style={styles.calendarDayChecked}><Ionicons name="checkmark" size={12} color="#FFFFFF"/></View>
-                        <View style={styles.calendarDay}/><View style={styles.calendarDay}/>
-                        <View style={styles.calendarDay}/><View style={styles.calendarDay}/><View style={styles.calendarDay}/>
-                      </View>
-                    </View>
+                  <View style={styles.illustrationBoat}>
+                    <View style={styles.boatMast}/>
+                    <View style={styles.boatSailBack}/>
+                    <View style={styles.boatSailFront}/>
+                    <View style={styles.boatHull}/>
+                    <View style={styles.boatDeck}/>
                   </View>
-                  <View style={styles.illustrationLeafOne}/>
-                  <View style={styles.illustrationLeafTwo}/>
+                  <View style={styles.waveFoamOne}/>
+                  <View style={styles.waveFoamTwo}/>
                   <View style={styles.dateContent}>
                     <Text style={styles.dateEyebrow}>AUJOURD’HUI</Text>
                     <Text style={styles.date}>{headingDate}</Text>
@@ -234,15 +231,14 @@ const styles = StyleSheet.create({
   illustrationCloudTwo: { position: 'absolute', width: 38, height: 12, borderRadius: 9, backgroundColor: '#F8FCFE', right: 8, top: 55, opacity: 0.9 },
   illustrationHillBack: { position: 'absolute', width: 245, height: 94, borderRadius: 125, backgroundColor: '#B9E0EC', right: -40, bottom: -62, transform: [{ scaleX: 1.25 }] },
   illustrationHillFront: { position: 'absolute', width: 260, height: 82, borderRadius: 130, backgroundColor: '#79C1D7', right: 72, bottom: -66, transform: [{ scaleX: 1.2 }] },
-  illustrationCalendar: { position: 'absolute', right: 30, bottom: 13, width: 104, height: 82, zIndex: 2, transform: [{ rotate: '7deg' }] },
-  calendarBinding: { height: 13, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', zIndex: 2 },
-  calendarRing: { width: 7, height: 17, borderWidth: 2.5, borderColor: '#176D94', borderRadius: 5, backgroundColor: '#F8FCFE', marginTop: -4 },
-  calendarPaper: { flex: 1, backgroundColor: '#F9FCFE', borderWidth: 2, borderColor: '#4D9EB9', borderRadius: 9, padding: 8, shadowColor: '#17466A', shadowOpacity: 0.14, shadowRadius: 5, elevation: 3 },
-  calendarGrid: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignContent: 'center', justifyContent: 'center' },
-  calendarDay: { width: 20, height: 17, borderRadius: 4, backgroundColor: '#D9EEF5' },
-  calendarDayChecked: { width: 20, height: 17, borderRadius: 5, backgroundColor: '#48A8C1', alignItems: 'center', justifyContent: 'center' },
-  illustrationLeafOne: { position: 'absolute', width: 48, height: 17, borderRadius: 30, backgroundColor: '#72BDA9', right: 124, bottom: 34, transform: [{ rotate: '34deg' }], zIndex: 2 },
-  illustrationLeafTwo: { position: 'absolute', width: 43, height: 16, borderRadius: 30, backgroundColor: '#8ACDBA', right: 6, bottom: 27, transform: [{ rotate: '-48deg' }], zIndex: 2 },
+  illustrationBoat: { position: 'absolute', right: 18, bottom: 20, width: 124, height: 105, zIndex: 2 },
+  boatMast: { position: 'absolute', left: 62, top: 2, width: 3, height: 91, borderRadius: 2, backgroundColor: '#176D94' },
+  boatSailBack: { position: 'absolute', left: 65, top: 8, width: 0, height: 0, borderLeftWidth: 0, borderRightWidth: 45, borderBottomWidth: 70, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#FFFFFF' },
+  boatSailFront: { position: 'absolute', left: 17, top: 28, width: 0, height: 0, borderLeftWidth: 43, borderRightWidth: 0, borderBottomWidth: 50, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#B9E0EC' },
+  boatHull: { position: 'absolute', left: 4, bottom: 4, width: 116, height: 17, backgroundColor: '#17466A', borderBottomLeftRadius: 38, borderBottomRightRadius: 38, borderTopLeftRadius: 5, borderTopRightRadius: 5, transform: [{ rotate: '-2deg' }] },
+  boatDeck: { position: 'absolute', left: 49, bottom: 21, width: 32, height: 4, borderRadius: 3, backgroundColor: '#FFFFFF' },
+  waveFoamOne: { position: 'absolute', right: 130, bottom: 21, width: 28, height: 4, borderRadius: 4, backgroundColor: '#F8FCFE', transform: [{ rotate: '-12deg' }], zIndex: 2 },
+  waveFoamTwo: { position: 'absolute', right: 112, bottom: 15, width: 18, height: 3, borderRadius: 4, backgroundColor: '#F8FCFE', transform: [{ rotate: '-12deg' }], zIndex: 2 },
   dateContent: { zIndex: 3, maxWidth: '68%' },
   dateEyebrow: { color: '#247FA8', fontSize: 10, fontWeight: '900', letterSpacing: 1.3, marginBottom: 7 },
   date: { color: '#17466A', fontSize: 23, lineHeight: 29, fontWeight: '800', letterSpacing: -0.7, textTransform: 'capitalize' },
