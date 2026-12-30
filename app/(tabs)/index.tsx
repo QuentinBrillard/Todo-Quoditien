@@ -166,7 +166,7 @@ export default function HomeScreen() {
           }
           ListEmptyComponent={!loading ? (
             <View style={styles.empty}>
-              <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#6559E8" /></View>
+              <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#247FA8" /></View>
               <Text style={styles.emptyTitle}>Journée légère !</Text>
               <Text style={styles.emptyText}>Ajoute ta première tâche juste en dessous.</Text>
             </View>
@@ -197,17 +197,17 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F7FC' },
+  safe: { flex: 1, backgroundColor: '#F5F9FC' },
   container: { flex: 1, width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 10 },
   header: { paddingTop: 4, paddingBottom: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   date: { flex: 1, color: '#202B45', fontSize: 25, lineHeight: 31, fontWeight: '800', letterSpacing: -0.9, textTransform: 'capitalize' },
-  mantra: { backgroundColor: '#F0EEFF', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 0, borderWidth: 1, borderColor: '#E8E3FF' },
-  mantraLabel: { color: '#6559D9', fontSize: 10, letterSpacing: 0.1, fontWeight: '800', marginBottom: 4 },
+  mantra: { backgroundColor: '#E6F3F9', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 11, marginTop: 12, marginBottom: 0, borderWidth: 1, borderColor: '#D7EAF3' },
+  mantraLabel: { color: '#247FA8', fontSize: 10, letterSpacing: 0.1, fontWeight: '800', marginBottom: 4 },
   mantraText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
 
   list: { paddingTop: 8, paddingBottom: 24, gap: 12 },
-  agendaSection: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 17, padding: 14, marginTop: 14 },
+  agendaSection: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 17, padding: 14, marginTop: 14 },
   agendaHeadingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   agendaHeading: { color: '#202B45', fontSize: 16, fontWeight: '800' },
   agendaCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   agendaMarker: { width: 4, height: 31, borderRadius: 3 },
   agendaSchool: { backgroundColor: '#E5A33B' },
   agendaPersonal: { backgroundColor: '#27A66F' },
-  agendaFrench: { backgroundColor: '#6559E8' },
+  agendaFrench: { backgroundColor: '#247FA8' },
   agendaDetails: { flex: 1, minWidth: 0 },
   agendaTitle: { color: '#26334B', fontSize: 13, fontWeight: '700' },
   agendaMeta: { color: '#929BAD', fontSize: 10, marginTop: 3 },
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: '#202B45', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
-  task: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 13, shadowColor: '#29314B', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  task: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 13, shadowColor: '#29314B', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
   check: { width: 25, height: 25, borderRadius: 8, borderWidth: 1.8, borderColor: '#AEB6C7', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
@@ -236,16 +236,16 @@ const styles = StyleSheet.create({
   taskTitle: { color: '#202B45', fontSize: 15, fontWeight: '700' },
   taskMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3, minWidth: 0 },
   taskAge: { color: '#929BAD', fontSize: 10, fontWeight: '700' },
-  taskEvent: { flex: 1, color: '#6559E8', fontSize: 10, fontWeight: '700' },
+  taskEvent: { flex: 1, color: '#247FA8', fontSize: 10, fontWeight: '700' },
   taskTitleDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   delete: { width: 28, height: 30, alignItems: 'center', justifyContent: 'center' },
   lockNotice: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#E9F6EF', borderRadius: 11, padding: 10, marginTop: 8 },
   lockNoticeText: { color: '#246B4C', fontSize: 11, fontWeight: '700' },
-  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#6559E8', borderRadius: 16, paddingVertical: 13, marginTop: 10, marginBottom: 2 },
+  nightButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#247FA8', borderRadius: 16, paddingVertical: 13, marginTop: 10, marginBottom: 2 },
   nightText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   addBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E8EBF1', borderRadius: 20, padding: 8, marginTop: 10, shadowColor: '#29314B', shadowOpacity: 0.07, shadowRadius: 16, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   input: { flex: 1, minWidth: 0, color: '#202B45', paddingHorizontal: 9, paddingVertical: 10, fontSize: 15 },
-  addButton: { backgroundColor: '#6559E8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
+  addButton: { backgroundColor: '#247FA8', flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 15, paddingHorizontal: 15, paddingVertical: 13 },
   addText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
   footer: { color: '#929BAD', textAlign: 'center', fontSize: 11, marginTop: 14, marginBottom: 4 }
