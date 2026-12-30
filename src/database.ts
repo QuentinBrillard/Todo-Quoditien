@@ -272,7 +272,7 @@ export async function getEventsForMonth(db: SQLiteDatabase, year: number, month:
   const start = dateKey(new Date(year, month, 1));
   const end = dateKey(new Date(year, month + 1, 0));
   return db.getAllAsync<CalendarEvent>(
-    'SELECT id, title, date, source, category, start_time, end_time, end_date, recurrence_frequency, recurrence_group_id FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY date, CASE source WHEN 'personal' THEN 0 WHEN 'french' THEN 1 WHEN 'school' THEN 2 ELSE 3 END, start_time, title',
+    "SELECT id, title, date, source, category, start_time, end_time, end_date, recurrence_frequency, recurrence_group_id FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY date, CASE source WHEN 'personal' THEN 0 WHEN 'french' THEN 1 WHEN 'school' THEN 2 ELSE 3 END, start_time, title",
     end, start
   );
 }
@@ -622,7 +622,7 @@ export async function getRolledOverTasksForDay(db: SQLiteDatabase, day: string):
 
 export async function getEventsForDay(db: SQLiteDatabase, day: string): Promise<CalendarEvent[]> {
   return db.getAllAsync<CalendarEvent>(
-    'SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY start_time, title',
+    "SELECT id, title, date, source, category, start_time, end_time, end_date FROM calendar_events WHERE date <= ? AND COALESCE(end_date, date) >= ? ORDER BY CASE source WHEN 'personal' THEN 0 WHEN 'french' THEN 1 WHEN 'school' THEN 2 ELSE 3 END, start_time, title",
     day, day
   );
 }
