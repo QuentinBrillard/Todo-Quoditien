@@ -195,19 +195,20 @@ export default function HomeScreen() {
             </View>
           ) : null}
           renderItem={({ item }) => (
-            <View style={[styles.task, item.done && styles.taskDone]}>
+            <View style={[styles.task, item.done && styles.taskDone, !item.done && (item.is_priority || item.auto_priority) && styles.taskPriority]}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.done }}
                 accessibilityLabel={item.done ? 'Marquer comme à faire' : 'Marquer comme terminée'}
                 onPress={() => onToggle(item)} style={[styles.check, item.done && styles.checkDone]}>
                 {item.done ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
               </Pressable>
               <Pressable style={styles.taskTitlePressable} accessibilityRole="button" accessibilityLabel={`Modifier ${item.title}`} onPress={() => { if (!locked) router.push(`/task/${item.id}`); }}>
-                <Text style={[styles.taskTitle, item.done && styles.taskTitleDone]}>{item.title}</Text>
+                <Text style={[styles.taskTitle, item.done && styles.taskTitleDone, !item.done && (item.is_priority || item.auto_priority) && styles.taskTitlePriority]}>{item.title}</Text>
                 <View style={styles.taskMetaRow}>
                   <Text style={styles.taskAge}>{Math.max(0, Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000)) === 0 ? "Aujourd’hui" : 'Depuis ' + Math.floor((new Date(today + 'T12:00:00').getTime() - new Date(item.created_at.slice(0, 10) + 'T12:00:00').getTime()) / 86400000) + ' j'}</Text>
                   {item.event_title ? <Text numberOfLines={1} style={styles.taskEvent}>· {item.event_title}</Text> : null}
                 </View>
               </Pressable>
+              {!item.done && (item.is_priority || item.auto_priority) ? <View style={styles.priorityFlag}><Ionicons name="flag" size={15} color="#D64545"/></View> : null}
               <Pressable onPress={() => confirmDelete(item)} hitSlop={10} accessibilityLabel="Supprimer la tâche" style={styles.delete}>
                 <Ionicons name="close" size={19} color="#A1A9B8" />
               </Pressable>
@@ -270,6 +271,9 @@ const styles = StyleSheet.create({
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
   task: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 13, shadowColor: '#29314B', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
+  taskPriority: { backgroundColor: '#FFF7F7', borderColor: '#E8A6A6', borderLeftWidth: 4, borderLeftColor: '#D64545' },
+  taskTitlePriority: { color: '#C83D3D' },
+  priorityFlag: { width: 25, height: 28, alignItems: 'center', justifyContent: 'center' },
   check: { width: 25, height: 25, borderRadius: 8, borderWidth: 1.8, borderColor: '#AEB6C7', alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
   checkDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskTitlePressable: { flex: 1, minHeight: 40, justifyContent: 'center', paddingVertical: 2 },
