@@ -126,3 +126,17 @@ Correction poussée dans le commit `ad7e678` : chaînes SQL de `getEventsForDay`
 L'utilisateur a constaté que le même 1er janvier affichait un nombre d'événements différent selon la vue (mois de décembre ou janvier). Cause identifiée : la grille affiche les jours du mois précédent/suivant, mais le tap sur un jour adjacent ne changeait que `selectedDate`, pas `month`. `getEventsForMonth` charge les événements selon le mois affiché ; la sélection du 1er janvier depuis la grille de décembre conservait donc les données de décembre et manquait les événements du 1er janvier.
 
 Correction dans `app/(tabs)/agenda.tsx` : au tap d'un jour dont `inMonth === false`, on met aussi `month` au mois de la date sélectionnée. Le refresh recharge alors les événements du bon mois. Commit : `a0f6403`. Pas de build lancé pour ce correctif.
+
+## Priorités des tâches — 30 décembre 2026
+
+Fonctionnalité demandée :
+- Priorité automatique : une tâche liée à un événement est prioritaire le jour où la date de début de l'événement correspond au jour affiché.
+- Priorité manuelle : checkbox « Prioritaire » dans la fiche de tâche.
+- Les tâches prioritaires ouvertes apparaissent en rouge et en tête de la liste Aujourd'hui. Les tâches terminées restent après les tâches ouvertes.
+
+Implémentation poussée :
+- `src/database.ts` : ajout de `tasks.is_priority` avec migration additive (défaut 0), index, fonction `setTaskPriority`, champs priorité dans `getTaskById`, calcul de `auto_priority` et tri dans `getTasksForToday`.
+- `app/task/[id].tsx` : case à cocher « Prioritaire », sauvegardée avec la tâche.
+- `app/(tabs)/index.tsx` : cartes et titres rouges, fanion sur les tâches prioritaires.
+
+Commits : `dadb450`, `1207e43`, `c22db71`. Aucun build Expo lancé. Vérifier compilation et migration sur le prochain test/build demandé.
