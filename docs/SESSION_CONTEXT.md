@@ -86,3 +86,19 @@ Ce tri est implémenté dans `src/database.ts` pour les deux requêtes : `getEve
 - Nom affiché : Memento.
 - Profil de build preview configuré pour générer un APK Android.
 - L'application inclut Bonjour/Bonne nuit, tâches reportées, agenda, événements récurrents, modèles de types d'événements, notifications, listes/espaces et profils.
+
+## Refonte de l’écran Espaces — 30 décembre 2026
+
+L'utilisateur a validé une direction « entrepôt personnel » : illustration d'un entrepôt avec étagères, boîtes/cartons et compartiments représentant listes, tableaux et comptes. Il a aussi demandé que le bouton « Nouveau compte » ne prenne plus trop de place et que listes, comptes et tableaux soient mélangés dans une seule liste en dessous.
+
+Implémentation poussée dans `app/(tabs)/lists.tsx` :
+- En-tête « Mes espaces » avec sous-titre plus court.
+- Illustration d'entrepôt construite en React Native (étagères, cartons typés par icônes, lampe et plante), sans asset externe.
+- Trois raccourcis de création de taille identique, dont « Nouveau compte » compact.
+- Recherche conservée.
+- Filtres horizontaux Tous / Listes / Tableaux / Comptes avec compteurs.
+- Liste unifiée de cartes avec badge de type, métadonnées et actions existantes de renommage/suppression.
+- État vide illustré.
+- Navigation, destinations, stockage SQLite et fonctionnalités existantes conservés.
+
+Commits : `d9b4c48` (refonte initiale), `33e454c` (correction des styles/actions). Aucun build Expo n'a été lancé après ces modifications.
