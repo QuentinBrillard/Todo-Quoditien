@@ -236,7 +236,7 @@ export default function AgendaScreen() {
               const selected = selectedDate === key;
               const today = key === keyFor(new Date());
               return (
-                <Pressable key={key} onPress={() => setSelectedDate(key)} style={styles.dayCell}>
+                <Pressable key={key} onPress={() => { setSelectedDate(key); if (!inMonth) setMonth(new Date(date.getFullYear(), date.getMonth(), 1)); }} style={styles.dayCell}>
                   <View style={[styles.dayCircle, selected && styles.daySelected, today && !selected && styles.dayToday]}>
                     <Text style={[styles.dayText, !inMonth && styles.dayOutside, selected && styles.daySelectedText]}>{date.getDate()}</Text>
                   </View>
