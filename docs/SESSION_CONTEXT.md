@@ -114,3 +114,9 @@ Commits : `d9b4c48` (refonte initiale), `33e454c` (correction des styles/actions
 - Couleurs de catégories conservées et tâches associées / édition / suppression inchangées.
 
 Commit : `0b0d8fb`. Aucun build Expo lancé après cette modification. Vérifier visuellement et tester les interactions dans Expo Go ou un build ultérieur uniquement si l'utilisateur le demande.
+
+## Revue de build — 30 décembre 2026
+
+Le build preview Android `3a1bb7f9-3884-4d5f-a2ab-5c846e4d7697` a échoué pendant `EAGER_BUNDLE` (Metro), pas pendant Gradle ou la signature. Cause précise dans les logs : syntaxe TypeScript invalide dans `src/database.ts:275`, car la requête SQL `CASE source WHEN 'personal'...` était entourée d'apostrophes JS simples sans échapper les apostrophes SQL.
+
+Correction poussée dans le commit `ad7e678` : chaînes SQL de `getEventsForDay` et `getEventsForMonth` passées en chaînes JS à guillemets doubles, afin de conserver les littéraux SQL simples et le tri attendu (personnel, français, scolaire). Le nouveau build preview Android a été relancé : `fc5ae88f-6573-4673-bf05-d498a93ea2c6`. Vérifier son statut et ses logs avant d'annoncer le résultat.
