@@ -120,3 +120,9 @@ Commit : `0b0d8fb`. Aucun build Expo lancé après cette modification. Vérifier
 Le build preview Android `3a1bb7f9-3884-4d5f-a2ab-5c846e4d7697` a échoué pendant `EAGER_BUNDLE` (Metro), pas pendant Gradle ou la signature. Cause précise dans les logs : syntaxe TypeScript invalide dans `src/database.ts:275`, car la requête SQL `CASE source WHEN 'personal'...` était entourée d'apostrophes JS simples sans échapper les apostrophes SQL.
 
 Correction poussée dans le commit `ad7e678` : chaînes SQL de `getEventsForDay` et `getEventsForMonth` passées en chaînes JS à guillemets doubles, afin de conserver les littéraux SQL simples et le tri attendu (personnel, français, scolaire). Le nouveau build preview Android a été relancé : `fc5ae88f-6573-4673-bf05-d498a93ea2c6`. Vérifier son statut et ses logs avant d'annoncer le résultat.
+
+## Correctif Agenda — sélection d’un jour hors mois (30 décembre 2026)
+
+L'utilisateur a constaté que le même 1er janvier affichait un nombre d'événements différent selon la vue (mois de décembre ou janvier). Cause identifiée : la grille affiche les jours du mois précédent/suivant, mais le tap sur un jour adjacent ne changeait que `selectedDate`, pas `month`. `getEventsForMonth` charge les événements selon le mois affiché ; la sélection du 1er janvier depuis la grille de décembre conservait donc les données de décembre et manquait les événements du 1er janvier.
+
+Correction dans `app/(tabs)/agenda.tsx` : au tap d'un jour dont `inMonth === false`, on met aussi `month` au mois de la date sélectionnée. Le refresh recharge alors les événements du bon mois. Commit : `a0f6403`. Pas de build lancé pour ce correctif.
