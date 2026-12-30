@@ -1,4 +1,4 @@
-# Mon quotidien — Expo / React Native
+# Memento — Expo / React Native
 
 Application mobile de tâches quotidiennes, construite avec Expo Router et SQLite.
 
