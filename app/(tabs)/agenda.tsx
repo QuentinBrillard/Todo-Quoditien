@@ -182,7 +182,7 @@ export default function AgendaScreen() {
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.keyboardAvoid} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardDismissMode="on-drag" contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><View style={styles.headerActions}><Pressable accessibilityRole="button" accessibilityLabel="Gérer les événements types" onPress={() => router.push("/event-types")} style={styles.eventTypesButton}><Ionicons name="copy-outline" size={19} color="#6559E8" /></Pressable><ProfileButton /></View></View>
+        <View style={styles.titleRow}><Text style={styles.title}>Agenda</Text><View style={styles.headerActions}><Pressable accessibilityRole="button" accessibilityLabel="Gérer les événements types" onPress={() => router.push("/event-types")} style={styles.eventTypesButton}><Ionicons name="copy-outline" size={19} color="#247FA8" /></Pressable><ProfileButton /></View></View>
         <View style={styles.calendarCard}>
           <View style={styles.monthHeader}>
             <Pressable onPress={() => changeMonth(-1)} style={styles.monthButton}>
@@ -319,7 +319,7 @@ export default function AgendaScreen() {
                   placeholder="Ajouter une tâche à cet événement…" placeholderTextColor="#A0A8B7"
                   onSubmitEditing={() => createTask(event)} returnKeyType="done" style={styles.taskInput} maxLength={180} />
                 <Pressable accessibilityRole="button" disabled={!!savingTasks[event.id]} onPress={() => createTask(event)} style={[styles.taskAddButton, !!savingTasks[event.id] && { opacity: 0.45 }]}>
-                  <Ionicons name="add" size={19} color="#6559E8" />
+                  <Ionicons name="add" size={19} color="#247FA8" />
                 </Pressable>
               </View>
             </View>
@@ -359,7 +359,7 @@ export default function AgendaScreen() {
                 setTimePickerVisible(true);
               }} style={[styles.modalInput, styles.timePickerTrigger]}>
                 <Text style={newEventTime ? styles.timePickerValue : styles.timePickerPlaceholder}>{newEventTime || 'Heure (facultatif)'}</Text>
-                <Ionicons name="time-outline" size={20} color="#6559E8" />
+                <Ionicons name="time-outline" size={20} color="#247FA8" />
               </Pressable>
               <CalendarDatePicker label="Date de début" value={newEventStartDate} onChange={value => { setNewEventStartDate(value); if (newEventEndDate && newEventEndDate < value) setNewEventEndDate(''); }} />
               <CalendarDatePicker label="Date de fin (facultatif)" value={newEventEndDate} minDate={newEventStartDate} onChange={setNewEventEndDate} />
@@ -458,47 +458,47 @@ export default function AgendaScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#F7F7FC' },
+  safe: { flex: 1, backgroundColor: '#F5F9FC' },
   keyboardAvoid: { flex: 1 },
   container: { width: '100%', maxWidth: 720, alignSelf: 'center', paddingHorizontal: 20, paddingTop: Platform.OS === 'android' ? 16 : 12, paddingBottom: 28 },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  eventTypesButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#F0EEFF', alignItems: 'center', justifyContent: 'center' },
+  eventTypesButton: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#E6F3F9', alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, color: '#202B45', fontSize: 34, lineHeight: 41, fontWeight: '800', letterSpacing: -1.1, marginTop: 16, marginBottom: 19 },
-  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 22, padding: 17 },
+  calendarCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 22, padding: 17 },
   monthHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F7F7FC', alignItems: 'center', justifyContent: 'center' },
+  monthButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F5F9FC', alignItems: 'center', justifyContent: 'center' },
   monthTitle: { color: '#202B45', fontSize: 16, fontWeight: '800', textTransform: 'capitalize' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   weekDay: { width: '14.2857%', textAlign: 'center', color: '#929BAD', fontSize: 11, fontWeight: '800', paddingBottom: 8 },
   dayCell: { width: '14.2857%', minHeight: 61, alignItems: 'center', paddingTop: 2 },
   dayCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  daySelected: { backgroundColor: '#6559E8' },
-  dayToday: { borderWidth: 1.5, borderColor: '#6559E8' },
+  daySelected: { backgroundColor: '#247FA8' },
+  dayToday: { borderWidth: 1.5, borderColor: '#247FA8' },
   dayText: { color: '#202B45', fontSize: 13, fontWeight: '600' },
   dayOutside: { color: '#C4CAD5' },
   daySelectedText: { color: '#fff', fontWeight: '800' },
   dots: { height: 9, flexDirection: 'row', alignItems: 'center', gap: 2 },
-  eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#6559E8' },
+  eventDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#247FA8' },
   eventDotSelected: { backgroundColor: '#fff' },
-  moreDot: { color: '#6559E8', fontSize: 8, fontWeight: '800' },
+  moreDot: { color: '#247FA8', fontSize: 8, fontWeight: '800' },
   rangeTracks: { width: '100%', gap: 2, marginTop: 2 },
   rangePill: { width: '100%', height: 5 },
   rangeStart: { borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
   rangeEnd: { borderTopRightRadius: 4, borderBottomRightRadius: 4 },
   rangeSchool: { backgroundColor: '#E5A33B' },
   rangePersonal: { backgroundColor: '#27A66F' },
-  rangeFrench: { backgroundColor: '#6559E8' },
+  rangeFrench: { backgroundColor: '#247FA8' },
   legend: { flexDirection: 'row', gap: 18, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#F0F2F6', marginTop: 5 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#6559E8' },
+  legendFrench: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#247FA8' },
   legendPersonal: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#27A66F' },
   legendSchool: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#E5A33B' },
   legendText: { color: '#758096', fontSize: 10, fontWeight: '600' },
   eventsHeader: { flexDirection: 'row', alignItems: 'center', marginTop: 24, marginBottom: 12, gap: 10 },
   sectionTitle: { color: '#202B45', fontSize: 18, fontWeight: '800', textTransform: 'capitalize' },
   sectionSubtitle: { color: '#929BAD', fontSize: 12, marginTop: 3 },
-  addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#6559E8', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 12 },
+  addEventButton: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#247FA8', borderRadius: 15, paddingHorizontal: 14, paddingVertical: 12 },
   addEventText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   empty: { backgroundColor: '#fff', borderWidth: 1, borderStyle: 'dashed', borderColor: '#D9DEEA', borderRadius: 18, alignItems: 'center', padding: 25 },
   emptyTitle: { color: '#202B45', fontSize: 16, fontWeight: '700', marginTop: 9 },
@@ -508,26 +508,26 @@ const styles = StyleSheet.create({
   completedTitle: { color: '#246B4C', fontSize: 13, fontWeight: '800' },
   completedTask: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 7 },
   completedTaskText: { flex: 1, color: '#527361', fontSize: 13, textDecorationLine: 'line-through' },
-  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 20, padding: 17, marginBottom: 12 },
+  eventCard: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 20, padding: 17, marginBottom: 12 },
   eventTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   eventMarker: { width: 9, height: 34, borderRadius: 5 },
-  frenchMarker: { backgroundColor: '#6559E8' },
+  frenchMarker: { backgroundColor: '#247FA8' },
   personalMarker: { backgroundColor: '#27A66F' },
   schoolMarker: { backgroundColor: '#E5A33B' },
   eventTitle: { color: '#202B45', fontSize: 15, fontWeight: '800' },
-  eventTime: { color: '#6559E8', fontSize: 12, fontWeight: '700', marginTop: 3 },
+  eventTime: { color: '#247FA8', fontSize: 12, fontWeight: '700', marginTop: 3 },
   eventType: { color: '#929BAD', fontSize: 11, marginTop: 3 },
   taskHeader: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16, marginBottom: 7 },
   taskSection: { color: '#758096', fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.7 },
   taskCount: { color: '#929BAD', fontSize: 11, fontWeight: '700' },
-  taskRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#F7F7FC', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 11, marginTop: 7 },
+  taskRow: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#F5F9FC', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 11, marginTop: 7 },
   checkbox: { width: 23, height: 23, borderRadius: 8, borderWidth: 1.7, borderColor: '#CBD2DF', backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   checkboxDone: { backgroundColor: '#27A66F', borderColor: '#27A66F' },
   taskTitleButton: { flex: 1, minWidth: 0, minHeight: 38, justifyContent: 'center' },
   taskText: { color: '#202B45', fontSize: 14, lineHeight: 19, fontWeight: '600' },
   taskDone: { color: '#929BAD', textDecorationLine: 'line-through' },
   deleteTaskButton: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#EEF0F5', alignItems: 'center', justifyContent: 'center' },
-  taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ECECF4', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
+  taskAdd: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 11, paddingLeft: 10, paddingRight: 5, marginTop: 9 },
   taskInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 12, paddingVertical: 9 },
   taskAddButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(20,30,50,0.35)', justifyContent: 'center', padding: 22 },
@@ -535,9 +535,9 @@ const styles = StyleSheet.create({
   formLabel: { color: '#758096', fontSize: 11, fontWeight: '800', marginTop: 13, marginBottom: 6 },
   repeatChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   repeatChoice: { borderWidth: 1, borderColor: '#E1E5EE', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8 },
-  repeatChoiceSelected: { backgroundColor: '#F0EEFF', borderColor: '#6559E8' },
+  repeatChoiceSelected: { backgroundColor: '#E6F3F9', borderColor: '#247FA8' },
   repeatChoiceText: { color: '#758096', fontSize: 11, fontWeight: '700' },
-  repeatChoiceTextSelected: { color: '#6559E8' },
+  repeatChoiceTextSelected: { color: '#247FA8' },
   helperText: { color: '#929BAD', fontSize: 11, lineHeight: 16, marginTop: 10 },
   detailInfo: { color: '#46516A', fontSize: 13, marginTop: 8 },
   modalCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20 },
@@ -554,12 +554,12 @@ const styles = StyleSheet.create({
   timeOptions: { maxHeight: 250 },
   minuteOptions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 5 },
   timeOption: { minWidth: 42, paddingVertical: 9, paddingHorizontal: 8, borderRadius: 9, alignItems: 'center', backgroundColor: '#F7F8FB' },
-  timeOptionSelected: { backgroundColor: '#F0EEFF', borderWidth: 1, borderColor: '#6559E8' },
+  timeOptionSelected: { backgroundColor: '#E6F3F9', borderWidth: 1, borderColor: '#247FA8' },
   timeOptionText: { color: '#46516A', fontSize: 14, fontWeight: '700' },
-  timeOptionTextSelected: { color: '#6559E8' },
+  timeOptionTextSelected: { color: '#247FA8' },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 9, marginTop: 17 },
   cancelButton: { paddingHorizontal: 14, paddingVertical: 11 },
   cancelText: { color: '#758096', fontSize: 13, fontWeight: '700' },
-  saveButton: { backgroundColor: '#6559E8', borderRadius: 11, paddingHorizontal: 18, paddingVertical: 11 },
+  saveButton: { backgroundColor: '#247FA8', borderRadius: 11, paddingHorizontal: 18, paddingVertical: 11 },
   saveText: { color: '#fff', fontSize: 13, fontWeight: '800' },
 });
