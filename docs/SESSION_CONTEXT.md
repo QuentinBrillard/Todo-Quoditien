@@ -140,3 +140,15 @@ Implémentation poussée :
 - `app/(tabs)/index.tsx` : cartes et titres rouges, fanion sur les tâches prioritaires.
 
 Commits : `dadb450`, `1207e43`, `c22db71`. Aucun build Expo lancé. Vérifier compilation et migration sur le prochain test/build demandé.
+
+## Refonte de l'écran Bonjour en deux étapes — 31 décembre 2026
+
+Demande : améliorer l'écran Bonjour et le diviser en deux écrans/étapes.
+
+Implémentation dans `app/bonjour.tsx` (commit `62a3f81`, puis ajustement typographique) :
+- Étape 1 « Bonjour ! » : date, indicateur 1/2, progression, bilan d'hier avec statistiques terminées/à reporter, liste des tâches d'hier et message positif. CTA « Découvrir ma journée ».
+- Étape 2 « En route ! » : indicateur 2/2, tâches reportées avec animation, aperçu des tâches du jour (4 premières + indication du reste), aperçu de l'agenda (3 premiers événements), mantra, boutons Retour et C'est parti.
+- Palette harmonisée au bleu doux de Memento (#247FA8, fonds bleu pâle), cartes et hiérarchie visuelle modernisées.
+- Le report des tâches et l'ouverture du cycle Bonjour restent dans le useEffect initial ; changer d'étape ne relance pas le report.
+
+Pas de build lancé pour cette modification. À vérifier : navigation étape 1/2, données d'hier, report, agenda, mantra, retour puis entrée dans Aujourd'hui.
