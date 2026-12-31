@@ -252,7 +252,7 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY t.done ASC, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
+    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
     day, day, day
   );
   return rows.map(row => ({ ...row, done: row.done === 1, is_priority: row.is_priority === 1, auto_priority: row.auto_priority === 1 }));
