@@ -152,3 +152,14 @@ Implémentation dans `app/bonjour.tsx` (commit `62a3f81`, puis ajustement typogr
 - Le report des tâches et l'ouverture du cycle Bonjour restent dans le useEffect initial ; changer d'étape ne relance pas le report.
 
 Pas de build lancé pour cette modification. À vérifier : navigation étape 1/2, données d'hier, report, agenda, mantra, retour puis entrée dans Aujourd'hui.
+
+## Délai d’apparition des tâches récurrentes — 1er janvier 2027
+
+Demande : pouvoir régler combien de jours avant la date de chaque événement récurrent une tâche associée doit apparaître dans Aujourd’hui.
+
+Implémentation poussée :
+- `src/database.ts` : ajout de `lead_days` aux modèles de tâches récurrentes avec migration SQLite additive ; ajout de `updateRecurringEventTaskTemplateLeadDays` ; création des tâches avec une date de début calculée à partir de la date de l’occurrence moins le délai, plafonnée à aujourd’hui si la date calculée est déjà passée.
+- `app/event-series/[id].tsx` : réglage du délai à la création d’une tâche commune ; chaque tâche existante dispose de boutons -/+ pour régler de 0 à 365 jours avant l’événement. Les tâches ouvertes des occurrences à venir sont mises à jour lors du changement. Les tâches terminées ne sont pas modifiées.
+- Valeur par défaut : 0 jour (le jour de l’événement).
+
+Commits : `4750de3` (base de données), `780ec45` (interface). Aucun build lancé. À vérifier : migration sur appareil, apparition à J-N, changement de délai sur tâches déjà créées et non terminées, récurrences passées.
