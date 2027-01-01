@@ -45,7 +45,7 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
       completed_at TEXT
     );
     CREATE INDEX IF NOT EXISTS tasks_day_idx ON tasks(day);
-    CREATE TABLE IF NOT EXISTS recurring_event_task_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS recurring_event_task_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id TEXT NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, lead_days INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS event_type_templates (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL COLLATE NOCASE UNIQUE, created_at TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS event_type_template_tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, template_id INTEGER NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, FOREIGN KEY(template_id) REFERENCES event_type_templates(id) ON DELETE CASCADE);
 
@@ -105,6 +105,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     CREATE INDEX IF NOT EXISTS calendar_events_date_idx ON calendar_events(date);
     CREATE UNIQUE INDEX IF NOT EXISTS calendar_events_event_key_idx ON calendar_events(event_key) WHERE event_key IS NOT NULL;
   `);
+
+  const recurringTemplateColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(recurring_event_task_templates)');
+  if (!recurringTemplateColumns.some(column => column.name === 'lead_days')) await db.execAsync('ALTER TABLE recurring_event_task_templates ADD COLUMN lead_days INTEGER NOT NULL DEFAULT 0');
 
   const columns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!columns.some(column => column.name === 'event_id')) {
@@ -348,7 +351,7 @@ export async function updateEvent(db: SQLiteDatabase, id: number, title: string,
 
 
 export type RecurringEventSeries = { group_id: string; title: string; date: string; end_date: string | null; start_time: string | null; recurrence_frequency: 'weekly' | 'monthly' | 'yearly'; occurrence_count: number };
-export type RecurringEventTaskTemplate = { id: number; title: string };
+export type RecurringEventTaskTemplate = { id: number; title: string; lead_days: number };
 
 export async function getRecurringEventSeries(db: SQLiteDatabase, groupId: string): Promise<RecurringEventSeries | null> {
   return (await db.getFirstAsync<RecurringEventSeries>(
@@ -357,7 +360,7 @@ export async function getRecurringEventSeries(db: SQLiteDatabase, groupId: strin
 }
 
 export async function getRecurringEventTaskTemplates(db: SQLiteDatabase, groupId: string): Promise<RecurringEventTaskTemplate[]> {
-  return db.getAllAsync<RecurringEventTaskTemplate>('SELECT id, title FROM recurring_event_task_templates WHERE group_id = ? ORDER BY id', groupId);
+  return db.getAllAsync<RecurringEventTaskTemplate>('SELECT id, title, lead_days FROM recurring_event_task_templates WHERE group_id = ? ORDER BY id', groupId);
 }
 
 export async function updateRecurringEventSeries(db: SQLiteDatabase, groupId: string, title: string) {
@@ -366,16 +369,26 @@ export async function updateRecurringEventSeries(db: SQLiteDatabase, groupId: st
   await db.runAsync('UPDATE calendar_events SET title = ? WHERE recurrence_group_id = ?', clean, groupId);
 }
 
-export async function addRecurringEventTaskTemplate(db: SQLiteDatabase, groupId: string, title: string) {
+export async function addRecurringEventTaskTemplate(db: SQLiteDatabase, groupId: string, title: string, leadDays = 0) {
   const clean = title.trim();
   if (!clean) throw new Error('Le nom de la tâche est obligatoire.');
-  const result = await db.runAsync('INSERT INTO recurring_event_task_templates (group_id, title, created_at) VALUES (?, ?, ?)', groupId, clean, new Date().toISOString());
+  const safeDays = Math.max(0, Math.min(365, Math.floor(leadDays) || 0));
+  const result = await db.runAsync('INSERT INTO recurring_event_task_templates (group_id, title, created_at, lead_days) VALUES (?, ?, ?, ?)', groupId, clean, new Date().toISOString(), safeDays);
   const templateId = result.lastInsertRowId;
   const today = dateKey(new Date());
   const occurrences = await db.getAllAsync<{ id: number; date: string }>('SELECT id, date FROM calendar_events WHERE recurrence_group_id = ? AND date >= ? ORDER BY date', groupId, today);
   for (const occurrence of occurrences) {
-    await db.runAsync('INSERT INTO tasks (title, day, done, created_at, event_id, recurrence_template_id) VALUES (?, ?, 0, ?, ?, ?)', clean, occurrence.date, new Date().toISOString(), occurrence.id, templateId);
+    await db.runAsync("INSERT INTO tasks (title, day, done, created_at, event_id, recurrence_template_id, event_lead_days) VALUES (?, CASE WHEN date(?, '-' || ? || ' days') < date(?) THEN date(?) ELSE date(?, '-' || ? || ' days') END, 0, ?, ?, ?, ?)", clean, occurrence.date, safeDays, today, today, occurrence.date, safeDays, new Date().toISOString(), occurrence.id, templateId, safeDays);
   }
+}
+
+export async function updateRecurringEventTaskTemplateLeadDays(db: SQLiteDatabase, templateId: number, leadDays: number) {
+  const safeDays = Math.max(0, Math.min(365, Math.floor(leadDays) || 0));
+  const today = dateKey(new Date());
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('UPDATE recurring_event_task_templates SET lead_days = ? WHERE id = ?', safeDays, templateId);
+    await db.runAsync(`UPDATE tasks SET event_lead_days = ?, day = CASE WHEN date((SELECT date FROM calendar_events WHERE id = tasks.event_id), '-' || ? || ' days') < date(?) THEN date(?) ELSE date((SELECT date FROM calendar_events WHERE id = tasks.event_id), '-' || ? || ' days') END WHERE recurrence_template_id = ? AND done = 0 AND event_id IN (SELECT id FROM calendar_events WHERE date >= ?)`, safeDays, safeDays, today, today, safeDays, templateId, today);
+  });
 }
 
 export async function deleteRecurringEventTaskTemplate(db: SQLiteDatabase, templateId: number) {
