@@ -13,6 +13,7 @@ import {
   RecurringEventSeries,
   RecurringEventTaskTemplate,
   updateRecurringEventSeries,
+  updateRecurringEventTaskTemplateLeadDays,
 } from '../../src/database';
 
 const dateLabel = (value: string) => new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value + 'T12:00:00'));
@@ -26,6 +27,7 @@ export default function EventSeriesScreen() {
   const [templates, setTemplates] = useState<RecurringEventTaskTemplate[]>([]);
   const [title, setTitle] = useState('');
   const [newTaskTitle, setNewTaskTitle] = useState('');
+  const [newTaskLeadDays, setNewTaskLeadDays] = useState('0');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -81,14 +83,28 @@ export default function EventSeriesScreen() {
     if (!clean || saving) return;
     setSaving(true);
     try {
-      await addRecurringEventTaskTemplate(db, groupId, clean);
+      await addRecurringEventTaskTemplate(db, groupId, clean, Number(newTaskLeadDays) || 0);
       setNewTaskTitle('');
+      setNewTaskLeadDays('0');
       Keyboard.dismiss();
       await refresh();
       Alert.alert('Tâches ajoutées', 'Cette tâche a été créée pour chaque occurrence à venir.');
     } catch (error) {
       console.error(error);
       Alert.alert('Ajout impossible', 'La tâche commune n’a pas pu être ajoutée.');
+    } finally { setSaving(false); }
+  }
+
+  async function changeTemplateLeadDays(item: RecurringEventTaskTemplate, delta: number) {
+    const next = Math.max(0, Math.min(365, item.lead_days + delta));
+    if (next === item.lead_days || saving) return;
+    setSaving(true);
+    try {
+      await updateRecurringEventTaskTemplateLeadDays(db, item.id, next);
+      await refresh();
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Modification impossible', 'Le délai de cette tâche n’a pas pu être enregistré.');
     } finally { setSaving(false); }
   }
 
@@ -165,11 +181,31 @@ export default function EventSeriesScreen() {
                 <TextInput value={newTaskTitle} onChangeText={setNewTaskTitle} style={styles.taskInput} placeholder="Ex. Acheter un cadeau…" placeholderTextColor="#A0A8B7" returnKeyType="done" onSubmitEditing={addTaskTemplate} maxLength={180} />
                 <Pressable accessibilityRole="button" disabled={!newTaskTitle.trim() || saving} onPress={addTaskTemplate} style={[styles.addButton, (!newTaskTitle.trim() || saving) && styles.disabled]}><Ionicons name="add" size={22} color="#fff" /></Pressable>
               </View>
+              <View style={styles.newLeadRow}>
+                <Text style={styles.leadLabel}>Afficher cette tâche avant l’événement</Text>
+                <View style={styles.leadStepper}>
+                  <Pressable onPress={() => setNewTaskLeadDays(String(Math.max(0, (Number(newTaskLeadDays) || 0) - 1)))} style={styles.stepButton}><Ionicons name="remove" size={17} color="#247FA8"/></Pressable>
+                  <TextInput value={newTaskLeadDays} onChangeText={value => setNewTaskLeadDays(String(Math.max(0, Math.min(365, parseInt(value.replace(/[^0-9]/g, ''), 10) || 0))))} keyboardType="number-pad" style={styles.daysInput}/>
+                  <Pressable onPress={() => setNewTaskLeadDays(String(Math.min(365, (Number(newTaskLeadDays) || 0) + 1)))} style={styles.stepButton}><Ionicons name="add" size={17} color="#247FA8"/></Pressable>
+                  <Text style={styles.daysUnit}>jours avant</Text>
+                </View>
+              </View>
               {templates.length ? templates.map(item => (
-                <View key={item.id} style={styles.templateRow}>
-                  <View style={styles.templateIcon}><Ionicons name="repeat" size={16} color="#27A66F" /></View>
-                  <Text style={styles.templateTitle}>{item.title}</Text>
-                  <Pressable onPress={() => removeTemplate(item)} hitSlop={10} style={styles.deleteButton}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
+                <View key={item.id} style={styles.templateCard}>
+                  <View style={styles.templateRow}>
+                    <View style={styles.templateIcon}><Ionicons name="repeat" size={16} color="#247FA8" /></View>
+                    <Text style={styles.templateTitle}>{item.title}</Text>
+                    <Pressable onPress={() => removeTemplate(item)} hitSlop={10} style={styles.deleteButton}><Ionicons name="trash-outline" size={18} color="#A1A9B8" /></Pressable>
+                  </View>
+                  <View style={styles.templateLeadRow}>
+                    <Text style={styles.leadLabel}>Apparaît {item.lead_days === 0 ? 'le jour même' : item.lead_days + ' jour' + (item.lead_days > 1 ? 's' : '') + ' avant'}</Text>
+                    <View style={styles.leadStepper}>
+                      <Pressable onPress={() => changeTemplateLeadDays(item, -1)} style={styles.stepButton}><Ionicons name="remove" size={17} color="#247FA8"/></Pressable>
+                      <Text style={styles.daysValue}>{item.lead_days}</Text>
+                      <Pressable onPress={() => changeTemplateLeadDays(item, 1)} style={styles.stepButton}><Ionicons name="add" size={17} color="#247FA8"/></Pressable>
+                      <Text style={styles.daysUnit}>j</Text>
+                    </View>
+                  </View>
                 </View>
               )) : <Text style={styles.emptyTasks}>Aucune tâche commune pour le moment.</Text>}
             </View>
@@ -213,7 +249,16 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#DCE6EC', borderRadius: 12, paddingLeft: 12, paddingRight: 5 },
   taskInput: { flex: 1, minWidth: 0, color: '#202B45', fontSize: 13, paddingVertical: 12 },
   addButton: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#247FA8', alignItems: 'center', justifyContent: 'center' },
-  templateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#F0F2F6' },
+  templateCard: { backgroundColor: '#F5F9FC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, marginTop: 9 },
+  templateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 7 },
+  newLeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10, paddingVertical: 8 },
+  templateLeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#E4EDF2', paddingTop: 8, paddingBottom: 4 },
+  leadLabel: { flex: 1, color: '#758096', fontSize: 11, fontWeight: '700' },
+  leadStepper: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  stepButton: { width: 28, height: 28, borderRadius: 9, backgroundColor: '#E4F3FA', alignItems: 'center', justifyContent: 'center' },
+  daysInput: { minWidth: 34, textAlign: 'center', color: '#202B45', fontSize: 13, fontWeight: '800', paddingVertical: 3 },
+  daysValue: { minWidth: 20, textAlign: 'center', color: '#202B45', fontSize: 13, fontWeight: '800' },
+  daysUnit: { color: '#758096', fontSize: 10, fontWeight: '700' },
   templateIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: '#E4F4EF', alignItems: 'center', justifyContent: 'center' },
   templateTitle: { flex: 1, color: '#26334B', fontSize: 13, fontWeight: '700' },
   deleteButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
