@@ -127,6 +127,9 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   const taskPriorityColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!taskPriorityColumns.some(column => column.name === 'is_priority')) await db.execAsync('ALTER TABLE tasks ADD COLUMN is_priority INTEGER NOT NULL DEFAULT 0');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_priority_idx ON tasks(is_priority, done, day)');
+  const taskDeferredColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
+  if (!taskDeferredColumns.some(column => column.name === 'deferred_on')) await db.execAsync('ALTER TABLE tasks ADD COLUMN deferred_on TEXT');
+  await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_deferred_idx ON tasks(day, deferred_on, done)');
   const taskAccountColumns = await db.getAllAsync<{ name: string }>('PRAGMA table_info(tasks)');
   if (!taskAccountColumns.some(column => column.name === 'account_id')) await db.execAsync('ALTER TABLE tasks ADD COLUMN account_id INTEGER REFERENCES couple_accounts(id) ON DELETE SET NULL');
   await db.execAsync('CREATE INDEX IF NOT EXISTS tasks_account_idx ON tasks(account_id)');
@@ -255,10 +258,34 @@ export async function ensureSchoolHolidaysForYear(db: SQLiteDatabase, year: numb
 
 export async function getTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
   const rows = await db.getAllAsync<any>(
-    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? ORDER BY CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
+    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? AND (t.deferred_on IS NULL OR t.deferred_on <> ?) ORDER BY CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 0 ELSE 1 END ASC, CASE WHEN t.event_id IS NOT NULL THEN e.date END ASC, CASE WHEN t.event_id IS NULL THEN t.created_at END ASC, t.id ASC',
+    day, day, day, day
+  );
+  return rows.map(row => ({ ...row, done: row.done === 1, is_priority: row.is_priority === 1, auto_priority: row.auto_priority === 1 }));
+}
+
+export async function getDeferredTasksForToday(db: SQLiteDatabase, day: string): Promise<Task[]> {
+  const rows = await db.getAllAsync<any>(
+    'SELECT t.id, t.title, t.day, t.done, t.created_at, t.completed_at, t.event_id, t.list_id, t.event_lead_days, t.is_priority, CASE WHEN t.is_priority = 1 OR (t.event_id IS NOT NULL AND e.date = ?) THEN 1 ELSE 0 END AS auto_priority, e.title AS event_title, e.date AS event_date FROM tasks t LEFT JOIN calendar_events e ON e.id = t.event_id WHERE t.day = ? AND t.deferred_on = ? ORDER BY t.id ASC',
     day, day, day
   );
   return rows.map(row => ({ ...row, done: row.done === 1, is_priority: row.is_priority === 1, auto_priority: row.auto_priority === 1 }));
+}
+
+export async function deferTaskForToday(db: SQLiteDatabase, id: number, day: string) {
+  await assertDayEditable(db, day);
+  await db.runAsync(
+    'UPDATE tasks SET deferred_on = ? WHERE id = ? AND day = ? AND done = 0',
+    day, id, day
+  );
+}
+
+export async function restoreDeferredTaskForToday(db: SQLiteDatabase, id: number, day: string) {
+  await assertDayEditable(db, day);
+  await db.runAsync(
+    'UPDATE tasks SET deferred_on = NULL WHERE id = ? AND day = ? AND deferred_on = ?',
+    id, day, day
+  );
 }
 
 export async function rolloverOpenTasks(db: SQLiteDatabase, today: string) {
