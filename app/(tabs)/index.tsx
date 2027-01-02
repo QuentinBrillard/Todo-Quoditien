@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Alert, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, Alert, Animated, FlatList, Keyboard, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { CalendarEvent, Task, addTask, deleteTask, getDailyCycle, getEventsForDay, getTaskReminders, getTasksForToday, openBonjourCycle, rolloverOpenTasks, setTaskDone } from '../../src/database';
+import { CalendarEvent, Task, addTask, deferTaskForToday, deleteTask, getDailyCycle, getDeferredTasksForToday, getEventsForDay, getTaskReminders, getTasksForToday, openBonjourCycle, restoreDeferredTaskForToday, rolloverOpenTasks, setTaskDone } from '../../src/database';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { getDailyMantra } from '../../src/mantras';
 import { ProfileButton } from '../../src/components/ProfileMenu';
@@ -17,10 +17,59 @@ const dateKey = (date = new Date()) => {
   return `${y}-${m}-${d}`;
 };
 
+type SwipeableTaskRowProps = {
+  children: React.ReactNode;
+  disabled: boolean;
+  onDefer: () => void;
+};
+
+function SwipeableTaskRow({ children, disabled, onDefer }: SwipeableTaskRowProps) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const onDeferRef = useRef(onDefer);
+  const disabledRef = useRef(disabled);
+  onDeferRef.current = onDefer;
+  disabledRef.current = disabled;
+
+  const panResponder = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponder: (_, gesture) =>
+      !disabledRef.current && gesture.dx < -12 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25,
+    onPanResponderMove: (_, gesture) => {
+      translateX.setValue(Math.max(-125, Math.min(0, gesture.dx)));
+    },
+    onPanResponderRelease: (_, gesture) => {
+      if (gesture.dx <= -82 || gesture.vx <= -0.75) {
+        Animated.timing(translateX, { toValue: -420, duration: 150, useNativeDriver: true }).start(() => {
+          onDeferRef.current();
+        });
+      } else {
+        Animated.spring(translateX, { toValue: 0, useNativeDriver: true, tension: 90, friction: 12 }).start();
+      }
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(translateX, { toValue: 0, useNativeDriver: true }).start();
+    },
+    onPanResponderTerminationRequest: () => false,
+  })).current;
+
+  return (
+    <View style={styles.swipeContainer}>
+      <View pointerEvents="none" style={styles.swipeAction}>
+        <Ionicons name="arrow-undo" size={19} color="#FFFFFF" />
+        <Text style={styles.swipeActionText}>Reporter</Text>
+      </View>
+      <Animated.View {...panResponder.panHandlers} style={{ transform: [{ translateX }] }}>
+        {children}
+      </Animated.View>
+    </View>
+  );
+}
+
 export default function HomeScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [deferredTasks, setDeferredTasks] = useState<Task[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newTask, setNewTask] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,11 +104,13 @@ export default function HomeScreen() {
     const cycle = await getDailyCycle(db, currentDay);
     if (!cycle.greeted) { router.replace('/bonjour'); return; }
     setLocked(cycle.locked);
-    const [rows, dayEvents] = await Promise.all([
+    const [rows, deferredRows, dayEvents] = await Promise.all([
       getTasksForToday(db, currentDay),
+      getDeferredTasksForToday(db, currentDay),
       getEventsForDay(db, currentDay),
     ]);
     setTasks(rows);
+    setDeferredTasks(deferredRows);
     setEvents(dayEvents);
     setLoading(false);
   }, [db, router]);
@@ -87,6 +138,27 @@ export default function HomeScreen() {
     if (locked) return;
     await setTaskDone(db, task.id, !task.done);
     await refresh();
+  }
+
+  async function onDefer(task: Task) {
+    if (locked || task.done) return;
+    try {
+      await deferTaskForToday(db, task.id, today);
+      await refresh();
+    } catch (error) {
+      Alert.alert('Report impossible', 'Cette tâche ne peut pas être reportée pour le moment.');
+      await refresh();
+    }
+  }
+
+  async function onRestoreDeferred(task: Task) {
+    if (locked) return;
+    try {
+      await restoreDeferredTaskForToday(db, task.id, today);
+      await refresh();
+    } catch {
+      Alert.alert('Restauration impossible', 'La tâche n’a pas pu être remise dans Mes tâches.');
+    }
   }
 
   function confirmDelete(task: Task) {
@@ -167,7 +239,7 @@ export default function HomeScreen() {
                 )) : <Text style={styles.agendaEmpty}>Aucun événement prévu aujourd’hui.</Text>}
               </View>
               <View style={styles.tasksHeader}>
-                <Text style={styles.tasksHeading}>Tâches du jour</Text>
+                <Text style={styles.tasksHeading}>Mes tâches ({tasks.length})</Text>
                 {locked ? <Text style={styles.lockedLabel}>Journée clôturée</Text> : null}
               </View>
               <View style={[styles.addBar, locked && { opacity: 0.45 }]} pointerEvents={locked ? 'none' : 'auto'}>
@@ -182,19 +254,48 @@ export default function HomeScreen() {
           }
           ListFooterComponent={
             <View style={styles.listFooter}>
+              {deferredTasks.length > 0 ? (
+                <View style={styles.deferredSection}>
+                  <View style={styles.deferredHeader}>
+                    <View style={styles.deferredTitleWrap}>
+                      <Ionicons name="arrow-undo-circle-outline" size={21} color="#6C55D9" />
+                      <Text style={styles.deferredTitle}>Tâches reportées ({deferredTasks.length})</Text>
+                    </View>
+                    <Text style={styles.deferredSubtitle}>À garder en tête, sans encombrer ta liste</Text>
+                  </View>
+                  {deferredTasks.map(task => (
+                    <View key={task.id} style={[styles.deferredTask, task.done && styles.taskDone]}>
+                      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: task.done }}
+                        accessibilityLabel={task.done ? 'Marquer comme à faire' : 'Marquer comme terminée'}
+                        onPress={() => onToggle(task)} style={[styles.check, task.done && styles.checkDone]}>
+                        {task.done ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
+                      </Pressable>
+                      <Pressable style={styles.deferredTaskMain} onPress={() => { if (!locked) router.push(`/task/${task.id}`); }}>
+                        <Text numberOfLines={2} style={[styles.deferredTaskTitle, task.done && styles.taskTitleDone]}>{task.title}</Text>
+                        <Text style={styles.deferredTaskMeta}>Reportée aujourd’hui</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Remettre ${task.title} dans Mes tâches`}
+                        hitSlop={8} disabled={locked} onPress={() => onRestoreDeferred(task)} style={styles.restoreButton}>
+                        <Ionicons name="arrow-undo-outline" size={18} color="#6C55D9" />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {locked ? <View style={styles.lockNotice}><Ionicons name="lock-closed" size={16} color="#27A66F"/><Text style={styles.lockNoticeText}>Journée clôturée jusqu’au prochain Bonjour.</Text></View> : null}
               <Text style={styles.footer}>Tes tâches sont enregistrées sur cet appareil.</Text>
               <Pressable onPress={() => router.push('/bonnenuit')} style={styles.nightButton}><Ionicons name="moon" size={17} color="#FFFFFF"/><Text style={styles.nightText}>Bonne nuit</Text></Pressable>
             </View>
           }
-          ListEmptyComponent={!loading ? (
+          ListEmptyComponent={!loading && deferredTasks.length === 0 ? (
             <View style={styles.empty}>
               <View style={styles.emptyIcon}><Ionicons name="sunny-outline" size={27} color="#247FA8" /></View>
               <Text style={styles.emptyTitle}>Journée légère !</Text>
-              <Text style={styles.emptyText}>Ajoute ta première tâche juste en dessous.</Text>
+              <Text style={styles.emptyText}>Ajoute ta première tâche juste au-dessus.</Text>
             </View>
           ) : null}
           renderItem={({ item }) => (
+            <SwipeableTaskRow disabled={locked || item.done} onDefer={() => onDefer(item)}>
             <View style={[styles.task, item.done && styles.taskDone, !item.done && (item.is_priority || item.auto_priority) && styles.taskPriority]}>
               <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: item.done }}
                 accessibilityLabel={item.done ? 'Marquer comme à faire' : 'Marquer comme terminée'}
@@ -213,6 +314,7 @@ export default function HomeScreen() {
                 <Ionicons name="close" size={19} color="#A1A9B8" />
               </Pressable>
             </View>
+            </SwipeableTaskRow>
           )}
         />
       </View>
@@ -269,6 +371,19 @@ const styles = StyleSheet.create({
   emptyIcon: { backgroundColor: '#EEF0FF', width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
   emptyTitle: { color: '#202B45', fontSize: 17, fontWeight: '700' },
   emptyText: { color: '#758096', fontSize: 13, marginTop: 5, textAlign: 'center' },
+  swipeContainer: { position: 'relative', overflow: 'hidden', borderRadius: 16 },
+  swipeAction: { ...StyleSheet.absoluteFillObject, backgroundColor: '#6C55D9', borderRadius: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 7, paddingRight: 19 },
+  swipeActionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  deferredSection: { marginTop: 18, padding: 12, backgroundColor: '#F0EDFF', borderRadius: 18, borderWidth: 1, borderColor: '#E1DBFF' },
+  deferredHeader: { marginBottom: 9 },
+  deferredTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  deferredTitle: { color: '#3F347C', fontSize: 15, fontWeight: '800' },
+  deferredSubtitle: { color: '#8177A9', fontSize: 10, marginTop: 3, marginLeft: 28 },
+  deferredTask: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E7E2FA', borderRadius: 13, paddingHorizontal: 10, paddingVertical: 8, marginTop: 6 },
+  deferredTaskMain: { flex: 1, minWidth: 0, justifyContent: 'center' },
+  deferredTaskTitle: { color: '#202B45', fontSize: 13, fontWeight: '700' },
+  deferredTaskMeta: { color: '#8B80B8', fontSize: 10, marginTop: 3 },
+  restoreButton: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: '#F0EDFF' },
   task: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 11, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E4EDF3', borderRadius: 16, paddingVertical: 9, paddingHorizontal: 13, shadowColor: '#29314B', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   taskDone: { backgroundColor: '#F1FAF5', borderColor: '#E2F3E9' },
   taskPriority: { backgroundColor: '#FFF7F7', borderColor: '#E8A6A6', borderLeftWidth: 4, borderLeftColor: '#D64545' },
