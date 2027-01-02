@@ -28,7 +28,7 @@ export function TimeWheelPicker({ value, onChange, label = 'Choisir une heure' }
   const column = (data: number[], selected: number, setter: (n: number) => void, suffix: string) => (
     <View style={styles.column}>
       <Text style={styles.columnLabel}>{suffix === 'h' ? 'HEURES' : 'MINUTES'}</Text>
-      <FlatList showsVerticalScrollIndicator={false}
+      <FlatList
         data={data}
         keyExtractor={item => String(item)}
         initialScrollIndex={selected}
