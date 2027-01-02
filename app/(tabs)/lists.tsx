@@ -132,7 +132,7 @@ export default function SpacesTabScreen() {
         const item = space.item;
         const kindLabel = isList ? 'Liste' : isTable ? 'Tableau' : 'Compte';
         const iconName = isList ? 'list-outline' : isTable ? 'grid-outline' : 'wallet-outline';
-        const meta = isList ? `${item.item_count} élément${item.item_count===1?'':'s'} · ${item.task_count} tâche${item.task_count===1?'':'s'}` : isTable ? `${item.row_count} lignes · ${item.column_count} colonnes` : 'Répartition des dépenses du couple';
+        const meta = space.kind === 'list' ? `${space.item.item_count} élément${space.item.item_count===1?'':'s'} · ${space.item.task_count} tâche${space.item.task_count===1?'':'s'}` : space.kind === 'table' ? `${space.item.row_count} lignes · ${space.item.column_count} colonnes` : 'Répartition des dépenses du couple';
         return <View key={space.kind+'-'+item.id} style={s.spaceCard}>
           <Pressable onPress={()=>router.push(isList?`/space/${item.id}`:isTable?`/table/${item.id}`:`/account/${item.id}`)} style={s.spaceMain}>
             <View style={[s.spaceIcon,isTable&&s.spaceIconTable,!isList&&!isTable&&s.spaceIconAccount]}><Ionicons name={iconName} size={23} color="#176D94"/></View>
